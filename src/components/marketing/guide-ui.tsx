@@ -6,9 +6,11 @@ import { GuideImageFrame, GuideImageCard, type GuideImageVariant } from "@/compo
 export function GuideBreadcrumb({
   deviceName,
   systemHref,
+  current = "Clinical guide",
 }: {
   deviceName: string;
   systemHref: string;
+  current?: string;
 }) {
   return (
     <div className="pt-28 border-b border-[var(--pd-border)] bg-[var(--pd-surface)]">
@@ -21,7 +23,7 @@ export function GuideBreadcrumb({
           {deviceName}
         </Link>
         <span className="text-[var(--pd-border-strong)]">/</span>
-        <span className="text-[var(--pd-navy)] font-medium">Clinical guide</span>
+        <span className="text-[var(--pd-navy)] font-medium">{current}</span>
       </div>
     </div>
   );

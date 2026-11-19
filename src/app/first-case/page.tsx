@@ -4,9 +4,9 @@ import { CtaLink, SectionEyebrow } from "@/components/marketing/primitives";
 import Link from "next/link";
 
 export const metadata = {
-  title: "First case · 50% off — PrintDenture",
+  title: "First case · 50% off, JB Tray and POP Bow included — PrintDenture",
   description:
-    "New PrintDenture providers get 50% off their first lab case — design, printed try-in, QC, and finishing by IDOC Dental Lab.",
+    "New practices get 50% off their first lab case, with a JB Tray and POP Bow included, so they can start without buying equipment. Design, printed try-in, QC, and finishing by IDOC Dental Lab.",
 };
 
 export default function FirstCaseOfferPage() {
@@ -40,13 +40,26 @@ export default function FirstCaseOfferPage() {
             <ol className="space-y-0 border border-[var(--pd-border)] bg-white mb-8">
               {FIRST_CASE_OFFER.steps.map((step, i) => (
                 <li
-                  key={step}
+                  key={step.text}
                   className={`flex gap-4 p-6 ${i > 0 ? "border-t border-[var(--pd-border)]" : ""}`}
                 >
                   <span className="shrink-0 flex h-8 w-8 items-center justify-center bg-[var(--pd-teal)] text-white text-[13px] font-semibold tabular-nums">
                     {i + 1}
                   </span>
-                  <p className="text-[15px] leading-relaxed text-[var(--pd-slate)] pt-1">{step}</p>
+                  <p className="text-[15px] leading-relaxed text-[var(--pd-slate)] pt-1">
+                    {step.text}
+                    {"linkHref" in step && (
+                      <>
+                        {" "}
+                        <Link
+                          href={step.linkHref}
+                          className="font-medium text-[var(--pd-teal-dark)] hover:underline"
+                        >
+                          {step.linkLabel} →
+                        </Link>
+                      </>
+                    )}
+                  </p>
                 </li>
               ))}
             </ol>

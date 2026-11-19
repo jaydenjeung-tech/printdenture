@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { GuideImageCard } from "@/components/marketing/guide-image";
 import {
   JB_TRAY_ATTRIBUTION,
@@ -23,6 +24,7 @@ import {
   GuideStepList,
   GuideVideoGrid,
 } from "@/components/marketing/guide-ui";
+import { IMPRESSION_TRAINING_PATH } from "@/lib/guides/impression-training";
 import { CtaLink } from "@/components/marketing/primitives";
 
 export default function JbTrayGuideContent({ showHero = true }: { showHero?: boolean }) {
@@ -44,6 +46,11 @@ export default function JbTrayGuideContent({ showHero = true }: { showHero?: boo
               Start a lab case
             </CtaLink>
           </div>
+          <p className="mt-4 text-[14px] text-[var(--pd-slate)]">
+            <Link href={IMPRESSION_TRAINING_PATH} className="font-medium text-[var(--pd-teal-dark)] hover:underline">
+              JB Tray Impression 101 →
+            </Link>
+          </p>
         </GuideHero>
       )}
 

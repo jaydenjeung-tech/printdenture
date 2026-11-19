@@ -3,7 +3,7 @@ import { HeroBackdrop } from "@/components/marketing/hero-backdrop";
 import { HeroVideoPanel } from "@/components/marketing/hero-video-panel";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { CtaLink } from "@/components/marketing/primitives";
-import { LEARN_MORE_LINKS } from "@/lib/marketing/copy";
+import { CHAIRSIDE_INSTRUCTIONS, LEARN_MORE_LINKS } from "@/lib/marketing/copy";
 
 const STEPS = [
   {
@@ -12,6 +12,7 @@ const STEPS = [
     title: "Final impression and jaw relation",
     text: "The JB Tray records both in one sitting. This visit holds only when those records are captured together.",
     note: "Both records, one sitting",
+    instructions: true,
     conditional: false,
   },
   {
@@ -92,6 +93,14 @@ export default function Home() {
                       {step.title}
                     </h2>
                     <p className="mt-1.5 text-[15px] leading-relaxed text-[var(--pd-slate)]">{step.text}</p>
+                    {"instructions" in step && (
+                      <Link
+                        href={CHAIRSIDE_INSTRUCTIONS.href}
+                        className="mt-2 inline-block text-[14px] font-medium text-[var(--pd-teal-dark)] hover:text-[var(--pd-navy)] transition-colors"
+                      >
+                        {CHAIRSIDE_INSTRUCTIONS.label} →
+                      </Link>
+                    )}
                     <p className="mt-2 text-[12px] font-medium uppercase tracking-[0.08em] text-[var(--pd-muted)]">
                       {step.note}
                     </p>
@@ -109,10 +118,21 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center gap-4">
-          <CtaLink href="/first-case" className="h-14 px-8 text-[16px]">
-            Start with 50% off your first case
-          </CtaLink>
+        <div className="mt-12 flex flex-col items-center gap-4 text-center">
+          <div className="flex flex-col items-center gap-3">
+            <CtaLink href="/first-case" className="h-14 px-8 text-[16px]">
+              Start with 50% off your first case
+            </CtaLink>
+            <p className="max-w-md text-[15px] leading-relaxed text-[var(--pd-slate)]">
+              The first JB Tray and POP Bow are included, so a practice can start the case without buying equipment.
+            </p>
+          </div>
+          <Link
+            href={CHAIRSIDE_INSTRUCTIONS.href}
+            className="text-[15px] text-[var(--pd-muted)] hover:text-[var(--pd-navy)] transition-colors"
+          >
+            {CHAIRSIDE_INSTRUCTIONS.homeLabel}
+          </Link>
           <Link
             href="/providers#demo"
             className="text-[15px] text-[var(--pd-muted)] hover:text-[var(--pd-navy)] transition-colors"

@@ -1,3 +1,4 @@
+import { IMPRESSION_TRAINING_PATH } from "@/lib/guides/impression-training";
 import { CAPTURE_DEVICES } from "./devices";
 
 export const SITE_TAGLINE =
@@ -30,6 +31,7 @@ export const HUH_JUNGBO_PROFILE = {
 
 export const NAV_LINKS = [
   { label: "How it works", href: "/how-it-works" },
+  { label: "Training", href: IMPRESSION_TRAINING_PATH },
   { label: "Pricing", href: "/pricing" },
   { label: "Get started", href: "/first-case" },
 ] as const;
@@ -56,39 +58,52 @@ export const HERO_PROMO = {
   headlineAccent: "Not five.",
   support: "Capture once chairside. We design, print, and finish.",
   lead:
-    "A single-appointment capture system — impression, bite, and occlusal plane in one sitting — developed by a university prosthodontics faculty. You capture; we design, fabricate, and finish. New providers get 50% off their first lab case.",
+    "A single-appointment capture system — impression, bite, and occlusal plane in one sitting — developed by a university prosthodontics faculty. You capture; we design, fabricate, and finish. New providers get 50% off their first lab case, and the JB Tray and POP Bow for that case are included.",
   cta: "Claim your first-case offer",
   ctaHref: "/first-case",
   primaryCta: "Request a clinical demo",
   secondaryCta: "See the workflow",
 } as const;
 
+/** Chairside steps for the first visit. Shared by the homepage manual, the offer, and the first-case page. */
+export const CHAIRSIDE_INSTRUCTIONS = {
+  href: IMPRESSION_TRAINING_PATH,
+  label: "JB Tray Impression 101",
+  homeLabel: "Follow JB Tray Impression 101",
+} as const;
+
 /** Dedicated first-case 50% off landing */
 export const FIRST_CASE_OFFER = {
   eyebrow: "Launch offer",
-  title: "50% off your first lab case.",
+  title: "50% off your first lab case. The JB Tray and POP Bow are included.",
   lead:
-    "New PrintDenture providers get half off their first complete denture case fulfilled by IDOC Dental Lab — records, a printed try-in, and final delivery.",
+    "New practices get half off their first complete denture case from IDOC Dental Lab, plus a JB Tray and POP Bow to capture it — so the practice can start without buying equipment.",
   highlights: [
     {
       title: "Half off lab fabrication",
       detail: "50% discount on your first PrintDenture lab case — design, printed try-in, QC, and finishing included.",
     },
     {
-      title: "Guided first case available",
-      detail: "Prefer a walkthrough? Request a clinical demo and our team helps you choose the case and records checklist.",
+      title: "First JB Tray and POP Bow included",
+      detail: "One JB Tray and one POP Bow come with the first case, so the practice can capture records without a separate equipment purchase.",
     },
     {
       title: "You capture. We fabricate.",
-      detail: "Use the JB Tray chairside, upload your records, and IDOC handles the rest.",
+      detail: "Use the included JB Tray and POP Bow chairside, upload your records, and IDOC handles the rest.",
     },
   ],
   steps: [
-    "Register your practice and open a provider portal account.",
-    "Order capture equipment if needed, then submit your first lab case.",
-    "Mention the first-case offer when you submit — we apply 50% off that case.",
+    { text: "Register your practice and open a provider portal account." },
+    {
+      text: "Your first JB Tray and POP Bow are included. Capture the records, then submit the lab case.",
+      linkLabel: CHAIRSIDE_INSTRUCTIONS.label,
+      linkHref: CHAIRSIDE_INSTRUCTIONS.href,
+    },
+    {
+      text: "Mention the first-case offer when you submit — we apply 50% off that case and send the tray and POP Bow.",
+    },
   ],
-  note: "Offer applies to one lab case per new practice. Capture devices are priced separately. Standard remake policy applies.",
+  note: "One lab case, one JB Tray, and one POP Bow per new practice. Additional trays and POP Bow are priced separately. Standard remake policy applies.",
   primaryCta: "Register & claim offer",
   primaryHref: "/signup",
   secondaryCta: "See lab pricing",

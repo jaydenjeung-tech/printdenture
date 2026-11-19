@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { JB_TRAY_GUIDE_PATH, JB_TRAY_VIDEOS } from "@/lib/guides/jb-tray-guide";
+import { CHAIRSIDE_INSTRUCTIONS } from "@/lib/marketing/copy";
 
 const video = {
   guideHref: JB_TRAY_GUIDE_PATH,
@@ -20,17 +21,25 @@ export function HeroVideoPanel() {
         />
       </div>
 
-      <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-4 sm:p-5 flex flex-col gap-3">
         <div>
           <p className="text-[16px] font-semibold text-[var(--pd-navy)]">{video.title}</p>
           <p className="text-[14px] text-[var(--pd-muted)] mt-1 leading-relaxed">{video.description}</p>
         </div>
-        <Link
-          href={`${video.guideHref}#videos`}
-          className="text-[14px] font-medium text-[var(--pd-teal-dark)] hover:text-[var(--pd-navy)] shrink-0 transition-colors"
-        >
-          All videos →
-        </Link>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link
+            href={CHAIRSIDE_INSTRUCTIONS.href}
+            className="text-[14px] font-medium text-[var(--pd-teal-dark)] hover:text-[var(--pd-navy)] transition-colors"
+          >
+            {CHAIRSIDE_INSTRUCTIONS.label} →
+          </Link>
+          <Link
+            href={`${video.guideHref}#videos`}
+            className="text-[14px] font-medium text-[var(--pd-muted)] hover:text-[var(--pd-navy)] transition-colors"
+          >
+            All videos →
+          </Link>
+        </div>
       </div>
     </div>
   );

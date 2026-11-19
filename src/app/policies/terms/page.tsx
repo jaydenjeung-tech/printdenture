@@ -30,7 +30,8 @@ export default function TermsPage() {
         <p>
           A lab case includes the service shown at checkout. A printed full denture includes the
           printed try-in. A later design change adds a design fee. A design-only order does not
-          include fabrication or a try-in. Capture devices are sold separately from lab cases.
+          include fabrication or a try-in. Capture devices are sold separately from lab cases,
+          except the JB Tray and POP Bow included with a new practice’s first case.
         </p>
         <p>
           {LAB_PARTNER.name} designs and manufactures the appliance. PrintDenture runs the portal,
@@ -41,7 +42,8 @@ export default function TermsPage() {
         <p>
           The price is the amount shown at checkout. Lab work starts after payment, unless the case
           is a remake under the refund policy. The first-case offer applies to one complete denture
-          case for a new practice. Capture devices are not included in that offer.
+          case for a new practice and includes one JB Tray and one POP Bow for that case. Other
+          capture devices are not included.
         </p>
       </PolicySection>
       <PolicySection title="Contact">

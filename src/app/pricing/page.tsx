@@ -275,7 +275,7 @@ export default function PricingPage() {
         title={isPrintDenture ? "Capture devices & lab services" : "Lab pricing"}
         lead={
           isPrintDenture
-            ? "Purchase the JB capture system once, then send cases through our lab — design, printed try-in, QC, and finishing included on every prosthesis."
+            ? "The first JB Tray and POP Bow are included with a new practice’s first case. After that, purchase the JB capture system, then send cases through our lab — design, printed try-in, QC, and finishing included on every prosthesis."
             : "Transparent pricing from our live catalog."
         }
         showLabPartner={false}
