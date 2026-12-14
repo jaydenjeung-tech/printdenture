@@ -3,7 +3,8 @@ import { HeroBackdrop } from "@/components/marketing/hero-backdrop";
 import { HeroVideoPanel } from "@/components/marketing/hero-video-panel";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { CtaLink } from "@/components/marketing/primitives";
-import { CHAIRSIDE_INSTRUCTIONS, LEARN_MORE_LINKS } from "@/lib/marketing/copy";
+import { GuideImageFrame } from "@/components/marketing/guide-image";
+import { CHAIRSIDE_INSTRUCTIONS, HUH_JUNGBO_PROFILE, LEARN_MORE_LINKS } from "@/lib/marketing/copy";
 import type { Metadata } from "next";
 import {
   DENTURE_DESIGN_PRICE_PER_ARCH,
@@ -58,6 +59,21 @@ const OTHER_PRODUCTS = [
     unit: "per arch",
     detail: "You print in-house. First design and one revision included.",
     href: "/pricing#pricing-design",
+  },
+] as const;
+
+const STUDY_FINDINGS = [
+  {
+    value: "1 step",
+    label: "Border molding and the final impression in the same tray, with no custom tray made in between.",
+  },
+  {
+    value: "Same fit",
+    label: "No significant difference in internal fit versus two custom-tray techniques (p\u00a0>\u00a00.05).",
+  },
+  {
+    value: "Wider borders",
+    label: "Broader border extension than both custom-tray methods, most clearly in the mandible.",
   },
 ] as const;
 
@@ -268,26 +284,58 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="px-6 py-14 bg-white border-y border-[var(--pd-border)]">
-        <div className="max-w-3xl mx-auto">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pd-teal-dark)]">
-            Clinical research
-          </p>
-          <h2 className="mt-2 text-[clamp(1.35rem,2.6vw,1.75rem)] font-semibold tracking-[-0.03em] text-[var(--pd-navy)]">
-            Developed and studied at Pusan National University
-          </h2>
-          <p className="mt-3 text-[16px] leading-relaxed text-[var(--pd-slate)]">
-            Prof. Huh Jung-bo&apos;s group compared the JB Tray with two custom-tray techniques for final impressions in edentulous patients.
-          </p>
-          <a
-            href={PILOT_STUDY.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 block border border-[var(--pd-border)] px-5 py-4 hover:bg-[var(--pd-surface)] transition-colors"
-          >
-            <span className="block text-[15px] font-medium text-[var(--pd-navy)]">{PILOT_STUDY.title}</span>
-            <span className="mt-1 block text-[13px] text-[var(--pd-muted)]">{PILOT_STUDY.citation} Read the paper →</span>
-          </a>
+      <section className="px-6 py-16 sm:py-20 bg-white border-y border-[var(--pd-border)]">
+        <div className="max-w-6xl mx-auto grid items-center gap-10 lg:grid-cols-[5fr_7fr] lg:gap-14">
+          <figure>
+            <GuideImageFrame
+              src={HUH_JUNGBO_PROFILE.src}
+              alt={HUH_JUNGBO_PROFILE.alt}
+              variant="banner"
+              className="w-full"
+            />
+            <figcaption className="mt-4">
+              <span className="block text-[17px] font-semibold text-[var(--pd-navy)]">Huh Jung-bo, DDS, PhD</span>
+              <span className="block text-[14px] text-[var(--pd-slate)]">
+                Professor of Prosthodontics, Pusan National University · Inventor of the JB Tray
+              </span>
+            </figcaption>
+          </figure>
+
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pd-teal-dark)]">
+              Clinical research · J. Clin. Med. 2025
+            </p>
+            <h2 className="mt-2 text-[clamp(1.5rem,3vw,2rem)] font-semibold tracking-[-0.03em] leading-[1.15] text-[var(--pd-navy)]">
+              Tested against custom trays.
+              <span className="block">The fit held up.</span>
+            </h2>
+            <p className="mt-3 text-[16px] leading-relaxed text-[var(--pd-slate)]">
+              In a pilot study at Pusan National University, one prosthodontist took final impressions on five edentulous patients three ways: with the JB Tray and with two custom-tray techniques.
+            </p>
+
+            <dl className="mt-8 grid gap-px border border-[var(--pd-border)] bg-[var(--pd-border)] sm:grid-cols-3">
+              {STUDY_FINDINGS.map((finding) => (
+                <div key={finding.value} className="flex flex-col-reverse bg-[var(--pd-bg)] px-5 py-5">
+                  <dt className="mt-2 text-[14px] leading-relaxed text-[var(--pd-slate)]">{finding.label}</dt>
+                  <dd className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--pd-teal-dark)]">{finding.value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+              <a
+                href={PILOT_STUDY.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap border border-[var(--pd-navy)] px-6 text-[14px] font-medium text-[var(--pd-navy)] transition-colors hover:bg-[var(--pd-navy)] hover:text-white"
+              >
+                Read the paper →
+              </a>
+              <p className="text-[12px] leading-snug text-[var(--pd-muted)]">
+                Pilot study, 5 patients. {PILOT_STUDY.citation}
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
