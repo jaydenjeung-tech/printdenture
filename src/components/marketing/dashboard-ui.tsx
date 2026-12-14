@@ -199,6 +199,32 @@ export function DashboardOrderCard({
   const [newMessage, setNewMessage] = useState("");
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const [sendingMsg, setSendingMsg] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState("");
+  const awaitingPayment =
+    order.status === "pending_payment" && !order.paid_at && !order.is_remake && order.order_type !== "equipment";
+
+  async function completePayment() {
+    setPaying(true);
+    setPayError("");
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.id }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.url) {
+        setPayError(result.error || "Could not open checkout. Try again or email info@printdenture.com.");
+        setPaying(false);
+        return;
+      }
+      window.location.href = result.url;
+    } catch {
+      setPayError("Could not open checkout. Check your connection and try again.");
+      setPaying(false);
+    }
+  }
 
   const status = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.received;
   const date = new Date(order.created_at).toLocaleDateString("en-US", {
@@ -366,6 +392,23 @@ export function DashboardOrderCard({
           </div>
         </div>
       </button>
+
+      {awaitingPayment && (
+        <div className="px-5 sm:px-6 pb-5 -mt-2 flex flex-col sm:flex-row sm:items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void completePayment()}
+            disabled={paying}
+            className="h-10 px-5 bg-[var(--pd-teal)] hover:bg-[var(--pd-teal-dark)] text-white text-[13px] font-semibold transition-colors disabled:opacity-50"
+          >
+            {paying ? "Opening checkout…" : "Complete payment"}
+          </button>
+          <p className="text-[12px] text-[var(--pd-muted)]">
+            Your files and Rx are saved. The lab starts once payment goes through.
+          </p>
+          {payError && <p className="text-[12px] text-red-700">{payError}</p>}
+        </div>
+      )}
 
       {expanded && (
         <div className="border-t border-[var(--pd-border)] px-5 sm:px-6 py-4 bg-[var(--pd-surface)] space-y-3">

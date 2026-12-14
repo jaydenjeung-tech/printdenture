@@ -18,6 +18,7 @@ type OrderPricing = {
   taxCents?: number;
   taxLabel?: string;
   amountDue?: number;
+  discount?: number;
 };
 
 type OrderFlowSidebarProps = {
@@ -118,6 +119,7 @@ export function OrderFlowSidebar({
           <p className="text-[11px] text-[var(--pd-muted)] mt-1 leading-relaxed">
             ${pricing.subtotal} product · ${pricing.shipping} {SHIPPING_LABEL}
             {pricing.designFee > 0 ? ` · $${pricing.designFee} CAD` : ""}
+            {pricing.discount ? ` · first case 50% off` : ""}
             {pricing.taxCents ? ` · ${formatMoney(pricing.taxCents / 100)} tax` : ""}
           </p>
         </div>

@@ -68,7 +68,7 @@ function AuthContent() {
     if (status === "pending") {
       setError("Your practice registration is pending admin approval.");
     } else if (status === "rejected") {
-      setError("Your practice registration was not approved. Contact support for assistance.");
+      setError("Your practice registration was not approved. Contact info@printdenture.com for assistance.");
     }
   }, [searchParams]);
 
@@ -246,9 +246,6 @@ function AuthContent() {
                 <AuthAlert variant="warning">
                   <p className="font-medium mb-1">Auth not configured yet</p>
                   <p>{SUPABASE_SETUP_MESSAGE}</p>
-                  <p className="mt-2 text-[12px] opacity-90">
-                    Use the same values as PrintCrown in Vercel → Settings → Environment Variables.
-                  </p>
                 </AuthAlert>
               </div>
             )}
@@ -373,9 +370,6 @@ function AuthContent() {
               </p>
             )}
 
-            <p className="text-center text-[11px] text-[var(--pd-muted)] mt-6 leading-relaxed">
-              Uses the same account as PrintCrown when your lab shares one Supabase project.
-            </p>
           </div>
         )}
       </div>

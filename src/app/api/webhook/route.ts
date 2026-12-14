@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { calculateDueDate } from "@/lib/utils/due-date";
 import { ownsCheckoutSession } from "@/lib/stripe-checkout";
 import { assignPaidDesignCase } from "@/lib/orders/assign-design-partner";
+import { sendPracticeOrderConfirmation } from "@/lib/practice-order-confirmation";
 
 function getAdminSupabase(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -101,6 +102,7 @@ export async function POST(req: NextRequest) {
           body: JSON.stringify({ orderId: primaryOrder.id }),
         });
         for (const id of orderIds) {
+          await sendPracticeOrderConfirmation(supabase, id);
           try {
             await assignPaidDesignCase(supabase, id);
           } catch (err) {
@@ -149,6 +151,7 @@ export async function POST(req: NextRequest) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderId: order.id }),
       });
+      await sendPracticeOrderConfirmation(supabase, order.id);
       try {
         await assignPaidDesignCase(supabase, order.id);
       } catch (err) {
