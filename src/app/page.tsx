@@ -112,8 +112,8 @@ export default function Home() {
             <div className="max-w-6xl mx-auto w-full">
               <div className="max-w-2xl">
                 <h1 className="text-[clamp(2.4rem,6vw,4rem)] font-semibold tracking-[-0.04em] leading-[1.05] text-[var(--pd-navy)]">
-                  One tray.
-                  <span className="block text-[var(--pd-teal-dark)]">Impression and bite.</span>
+                  One tray
+                  <span className="block text-[var(--pd-teal-dark)]">Impression and bite</span>
                 </h1>
                 <p className="mt-6 max-w-xl text-[18px] sm:text-[20px] leading-relaxed text-[var(--pd-slate)]">
                   No custom tray, no wax rim. The printed try-in is the next visit, and if nothing needs to change, the case ends there.
