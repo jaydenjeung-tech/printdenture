@@ -108,41 +108,35 @@ export default function Home() {
           <div className="relative aspect-video w-full">
             <HeroBackdrop />
           </div>
-          <div className="relative z-30 px-6 py-10 xl:absolute xl:inset-0 xl:flex xl:items-start xl:px-6 xl:pt-14 xl:pb-0">
+          <div className="relative z-30 px-6 py-10 lg:absolute lg:inset-0 lg:flex lg:items-start lg:px-6 lg:pt-16 lg:pb-0">
             <div className="max-w-6xl mx-auto w-full">
-              <div className="max-w-xl xl:bg-white/80 xl:backdrop-blur-sm xl:p-8 xl:-ml-8">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--pd-teal-dark)]">
-                  Printed full dentures · JB Tray workflow
-                </p>
-                <h1 className="mt-3 text-[clamp(2.2rem,5.5vw,3.75rem)] font-semibold tracking-[-0.04em] leading-[1.05] text-[var(--pd-navy)]">
-                  Impression and bite in one tray.
-                  <span className="block text-[var(--pd-teal-dark)]">No wax rim. Two visits.</span>
+              <div className="max-w-2xl">
+                <h1 className="text-[clamp(2.4rem,6vw,4rem)] font-semibold tracking-[-0.04em] leading-[1.05] text-[var(--pd-navy)]">
+                  One tray.
+                  <span className="block text-[var(--pd-teal-dark)]">Impression and bite.</span>
                 </h1>
-                <p className="mt-5 text-[17px] sm:text-[19px] leading-relaxed text-[var(--pd-slate)]">
-                  The JB Tray captures the final impression and the jaw relation in the same sitting, so there is no separate custom tray or wax rim appointment. Visit 2 is a printed try-in. If it is right, the case ends there.
-                </p>
-                <dl className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-px border border-[var(--pd-border)] bg-[var(--pd-border)]">
-                  {HERO_FACTS.map((fact) => (
-                    <div key={fact.label} className="bg-white/95 px-4 py-3">
-                      <dt className="sr-only">{fact.label}</dt>
-                      <dd className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--pd-navy)]">{fact.value}</dd>
-                      <dd className="text-[12px] leading-snug text-[var(--pd-muted)]">{fact.label}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="mt-6 flex flex-wrap items-center gap-3">
-                  <CtaLink href="/first-case" className="h-12 px-6 text-[15px]">
-                    Start your first case at 50% off
-                  </CtaLink>
-                  <CtaLink href="/pricing" variant="secondary" className="h-12 px-6 text-[15px] bg-white/90">
-                    See all pricing
-                  </CtaLink>
-                </div>
-                <p className="mt-3 text-[13px] text-[var(--pd-muted)]">
-                  The first JB Tray and POP Bow are included with the first case.
+                <p className="mt-6 max-w-xl text-[18px] sm:text-[20px] leading-relaxed text-[var(--pd-slate)]">
+                  No custom tray, no wax rim. The printed try-in is the next visit, and if nothing needs to change, the case ends there.
                 </p>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-white border-b border-[var(--pd-border)] px-6 py-6">
+        <div className="max-w-6xl mx-auto flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-4 sm:gap-x-10">
+            {HERO_FACTS.map((fact) => (
+              <div key={fact.label} className="flex flex-col-reverse">
+                <dt className="text-[12px] leading-snug text-[var(--pd-muted)]">{fact.label}</dt>
+                <dd className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--pd-navy)]">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="flex flex-wrap items-center gap-3 lg:flex-nowrap lg:shrink-0">
+            <CtaLink href="/first-case">Start your first case at 50% off</CtaLink>
+            <CtaLink href="/pricing" variant="secondary">See pricing</CtaLink>
           </div>
         </div>
       </section>
