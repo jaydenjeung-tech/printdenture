@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatCaseNumberLabel } from "@/lib/case-number";
 import { escapeInquiryHtml } from "@/lib/provider-inquiry";
 import { getResendFrom, sendResendEmail } from "@/lib/resend-mail";
+import { MAIL_IN_LABEL_PATH, isMailInRecordsOrder } from "@/lib/mail-in-records";
 
 /** Emails the practice that its paid case reached the lab. Best-effort: never throws. */
 export async function sendPracticeOrderConfirmation(
@@ -15,7 +16,7 @@ export async function sendPracticeOrderConfirmation(
 
     const { data: order } = await supabase
       .from("orders")
-      .select("id, user_id, case_number, product_name, patient_name, total_price, due_date")
+      .select("id, user_id, case_number, product_name, patient_name, total_price, due_date, notes")
       .eq("id", orderId)
       .maybeSingle();
     if (!order?.user_id) return;
@@ -32,7 +33,16 @@ export async function sendPracticeOrderConfirmation(
 
     const caseId = `PD-${formatCaseNumberLabel(order.case_number, order.id)}`;
     const greeting = profile?.last_name ? `Dr. ${profile.last_name}` : profile?.practice_name || "Doctor";
-    const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL ?? "https://printdenture.com"}/dashboard`;
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://printdenture.com";
+    const dashboardUrl = `${appUrl}/dashboard`;
+    const mailIn = isMailInRecordsOrder(order.notes);
+    const mailInBlock = mailIn
+      ? `<div style="background:#E1F5EE;border:1px solid #9FE1CB;padding:14px 16px;margin:0 0 20px;">
+          <p style="margin:0 0 6px;font-size:14px;font-weight:600;color:#0F6E56;">Next: mail the impression</p>
+          <p style="margin:0 0 10px;font-size:13px;color:#0F6E56;">Print a free UPS 2nd Day Air label (the lab pays), write the patient name on the bag, and ship it. The case starts when it arrives.</p>
+          <a href="${appUrl}${MAIL_IN_LABEL_PATH}" style="font-size:13px;font-weight:600;color:#0F6E56;">Print the UPS label →</a>
+        </div>`
+      : "";
     const due = order.due_date
       ? new Date(`${order.due_date}T12:00:00Z`).toLocaleDateString("en-US", {
           weekday: "short",
@@ -70,6 +80,7 @@ export async function sendPracticeOrderConfirmation(
           <h1 style="font-size:20px;color:#1A1A1A;margin:0 0 8px;">Your case is with the lab</h1>
           <p style="font-size:14px;color:#4B4B4B;margin:0 0 16px;">${escapeInquiryHtml(greeting)}, payment went through and IDOC Dental Lab has your case. We will email you if the lab needs anything else.</p>
           <table style="border-collapse:collapse;margin-bottom:20px;">${tableRows}</table>
+          ${mailInBlock}
           <a href="${dashboardUrl}" style="display:inline-block;background:#1A1A1A;color:#fff;text-decoration:none;padding:12px 20px;font-size:14px;font-weight:600;">Track this case</a>
           <p style="font-size:12px;color:#9B9B9B;margin:24px 0 0;">Questions? Reply to this email or write to info@printdenture.com.</p>
         </div>`,

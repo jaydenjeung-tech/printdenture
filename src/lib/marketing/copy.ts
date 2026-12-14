@@ -96,7 +96,7 @@ export const FIRST_CASE_OFFER = {
   steps: [
     { text: "Register your practice. Then open New case, choose Full denture, and press “Send my free tray and POP Bow.” We ship the kit at no charge." },
     {
-      text: "When the kit arrives, capture the impression and bite in one visit, then upload the scan as a full denture case.",
+      text: "When the kit arrives, capture the impression and bite in one visit, then upload the scan or mail the impression with a free UPS label.",
       linkLabel: CHAIRSIDE_INSTRUCTIONS.label,
       linkHref: CHAIRSIDE_INSTRUCTIONS.href,
     },

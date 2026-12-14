@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createAppClient } from "@/lib/supabase";
+import { MAIL_IN_LABEL_PATH, isMailInRecordsOrder } from "@/lib/mail-in-records";
 import { formatCaseNumberHash, formatCaseNumberLabel } from "@/lib/case-number";
 import { CtaLink } from "@/components/marketing/primitives";
 import { LabPartnerBadge, LabPartnerNotice } from "@/components/marketing/lab-partner";
@@ -201,6 +202,7 @@ export function DashboardOrderCard({
   const [sendingMsg, setSendingMsg] = useState(false);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState("");
+  const mailInRecords = isMailInRecordsOrder(order.notes) && !!order.paid_at && order.status === "received";
   const awaitingPayment =
     order.status === "pending_payment" && !order.paid_at && !order.is_remake && order.order_type !== "equipment";
 
@@ -393,6 +395,19 @@ export function DashboardOrderCard({
         </div>
       </button>
 
+      {mailInRecords && (
+        <div className="px-5 sm:px-6 pb-5 -mt-2 flex flex-col sm:flex-row sm:items-center gap-3">
+          <Link
+            href={MAIL_IN_LABEL_PATH}
+            className="inline-flex items-center h-10 px-5 bg-[var(--pd-navy)] hover:opacity-90 text-white text-[13px] font-semibold transition-opacity"
+          >
+            Print UPS label for the impression
+          </Link>
+          <p className="text-[12px] text-[var(--pd-muted)]">
+            The lab pays the shipping. Write the patient name on the bag; the case starts when it arrives.
+          </p>
+        </div>
+      )}
       {awaitingPayment && (
         <div className="px-5 sm:px-6 pb-5 -mt-2 flex flex-col sm:flex-row sm:items-center gap-3">
           <button
