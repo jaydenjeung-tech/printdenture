@@ -102,6 +102,12 @@ import {
 } from "@/lib/products/denture-design";
 import { buildClinicalNotes, isMissingClinicalColumn } from "@/lib/orders/clinical-notes";
 import { missingColumnFromError } from "@/lib/orders/site-scope";
+import {
+  FIRST_CASE_DISCOUNT_LABEL,
+  firstCaseDiscountAmount,
+  hasPaidLabCase,
+  isFirstCaseOfferCategory,
+} from "@/lib/first-case-offer";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type Product = {
@@ -161,17 +167,25 @@ type OrderData = {
 
 const CAD_DESIGN_FEE = 5;
 
-function getOrderPricing(data: OrderData) {
+function getOrderPricing(data: OrderData, firstCaseEligible = false) {
   const product = data.product;
-  const unitPrice = product ? resolveLineItemPrice(product, data.arch) : 0;
+  const listUnitPrice = product ? resolveLineItemPrice(product, data.arch) : 0;
   const quantity = product && isSingleCaseProduct(product) ? 1 : data.quantity;
-  const subtotal = unitPrice * quantity;
+  const listSubtotal = listUnitPrice * quantity;
+  const discount =
+    product && firstCaseEligible && isFirstCaseOfferCategory(product.category)
+      ? firstCaseDiscountAmount(listSubtotal)
+      : 0;
+  const subtotal = Math.round((listSubtotal - discount) * 100) / 100;
+  const unitPrice = quantity > 0 ? Math.round((subtotal / quantity) * 100) / 100 : listUnitPrice;
   const shipping = SHIPPING_FLAT_RATE;
   const designFee = data.designChoice === "cad" ? CAD_DESIGN_FEE : 0;
   const merchandise = subtotal + designFee;
   const tax = salesTaxForAddress(merchandise, { city: data.city, state: data.state });
   return {
     subtotal,
+    listSubtotal,
+    discount,
     shipping,
     designFee,
     unitPrice,
@@ -403,7 +417,12 @@ function EquipmentNoticeCard({
 }
 
 // ── Step 1 ─────────────────────────────────────────────────────────────────
-function Step1({ products, selectedProduct, onSelect, onContinue, onHaveKit, confirmingKit, flowStepLabel, preferredGroupLabel, equipmentBlock }: {
+function Step1({ products, selectedProduct, onSelect, onContinue, onHaveKit, confirmingKit, flowStepLabel, preferredGroupLabel, equipmentBlock, firstCaseEligible, trayStatus, onRequestFreeKit, requestingKit, kitRequestError }: {
+  firstCaseEligible: boolean;
+  trayStatus: string | null | undefined;
+  onRequestFreeKit: () => void;
+  requestingKit: boolean;
+  kitRequestError: string | null;
   products: Product[];
   selectedProduct: Product | null;
   onSelect: (p: Product) => void;
@@ -544,6 +563,11 @@ function Step1({ products, selectedProduct, onSelect, onContinue, onHaveKit, con
                             <p className="text-lg font-semibold text-[var(--pd-navy)]">
                               {formatProductPriceHint(product)}
                             </p>
+                            {firstCaseEligible && isFirstCaseOfferCategory(product.category) && (
+                              <p className="text-[12px] font-medium text-[var(--pd-teal-dark)] mt-1">
+                                First case 50% off
+                              </p>
+                            )}
                             <p className="text-[12px] text-[var(--pd-muted)] mt-1">{product.turnaround}</p>
                           </div>
                         </div>
@@ -580,22 +604,58 @@ function Step1({ products, selectedProduct, onSelect, onContinue, onHaveKit, con
             </button>
           )}
           </div>
-        {equipmentBlock && (
+        {equipmentBlock && trayStatus === "ordered" && (
+          <div className="border border-[#9FE1CB] bg-[#E1F5EE]/40 px-4 py-4 space-y-3">
+            <div>
+              <p className="text-[14px] font-semibold text-[var(--pd-teal-dark)]">Your JB Tray is on the way</p>
+              <p className="text-[13px] text-[var(--pd-teal-dark)] mt-1 leading-relaxed">
+                When it arrives, capture the impression and bite, then confirm below to send this case.
+                Partials, flippers, and night guards can be ordered now.
+              </p>
+            </div>
+            <button
+              type="button"
+              className={`${ORDER_BTN_NAVY} h-10 px-4 text-[13px]`}
+              disabled={confirmingKit}
+              onClick={onHaveKit}
+            >
+              {confirmingKit ? "Saving…" : "The tray arrived"}
+            </button>
+          </div>
+        )}
+        {equipmentBlock && trayStatus !== "ordered" && (
           <div className="border border-amber-200 bg-amber-50 px-4 py-4 space-y-3">
             <div>
-              <p className="text-[14px] font-semibold text-amber-950">This full denture needs a JB Tray in the practice</p>
+              <p className="text-[14px] font-semibold text-amber-950">
+                {firstCaseEligible
+                  ? "Your first JB Tray and POP Bow are free"
+                  : "This full denture needs a JB Tray in the practice"}
+              </p>
               <p className="text-[13px] text-amber-950/90 mt-1 leading-relaxed">
-                Do one of these. Partials, flippers, and night guards do not need a tray — switch tabs above to order those now.
+                {firstCaseEligible
+                  ? "Request the kit and we ship it to your practice at no charge. Capture the records when it arrives, then send the case here. Your first full denture is 50% off automatically at checkout."
+                  : "Do one of these. Partials, flippers, and night guards do not need a tray — switch tabs above to order those now."}
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
-              {selectedProduct && shopHrefForProductCategory(orderCategory(selectedProduct.category)) && (
-                <Link
-                  href={shopHrefForProductCategory(orderCategory(selectedProduct.category))!}
+              {firstCaseEligible ? (
+                <button
+                  type="button"
                   className={`${ORDER_BTN_PRIMARY} h-10 px-4 text-[13px]`}
+                  disabled={requestingKit}
+                  onClick={onRequestFreeKit}
                 >
-                  I need a tray — open the shop
-                </Link>
+                  {requestingKit ? "Sending request…" : "Send my free tray and POP Bow"}
+                </button>
+              ) : (
+                selectedProduct && shopHrefForProductCategory(orderCategory(selectedProduct.category)) && (
+                  <Link
+                    href={shopHrefForProductCategory(orderCategory(selectedProduct.category))!}
+                    className={`${ORDER_BTN_PRIMARY} h-10 px-4 text-[13px]`}
+                  >
+                    I need a tray — open the shop
+                  </Link>
+                )
               )}
               <button
                 type="button"
@@ -606,6 +666,9 @@ function Step1({ products, selectedProduct, onSelect, onContinue, onHaveKit, con
                 {confirmingKit ? "Saving…" : "I already have the tray"}
               </button>
             </div>
+            {kitRequestError && (
+              <p className="text-[13px] text-red-700">{kitRequestError}</p>
+            )}
           </div>
         )}
       </div>
@@ -1471,8 +1534,9 @@ function Field({ label, placeholder, half, value, onChange }: {
 }
 
 // ── Step 4 ─────────────────────────────────────────────────────────────────
-function Step4({ data, onBack, onChange, onSubmit, submitting, equipmentBlock }: {
+function Step4({ data, onBack, onChange, onSubmit, submitting, equipmentBlock, firstCaseEligible }: {
   data: OrderData;
+  firstCaseEligible: boolean;
   onBack: () => void;
   onChange: (k: keyof OrderData, v: string) => void;
   onSubmit: () => void;
@@ -1480,7 +1544,7 @@ function Step4({ data, onBack, onChange, onSubmit, submitting, equipmentBlock }:
   equipmentBlock?: string | null;
 }) {
   const p = data.product!;
-  const { subtotal, shipping, designFee, quantity, taxCents, taxLabel, amountDue } = getOrderPricing(data);
+  const { listSubtotal, discount, shipping, designFee, quantity, taxCents, taxLabel, amountDue } = getOrderPricing(data, firstCaseEligible);
   const canSubmit = data.firstName && data.lastName && data.practiceName &&
     data.address && data.city && data.state && data.zip && data.phone && !equipmentBlock;
 
@@ -1521,7 +1585,7 @@ function Step4({ data, onBack, onChange, onSubmit, submitting, equipmentBlock }:
             <div className="w-2 h-5 rounded-full" style={{ background: p.accent }} />
             <span className="text-sm text-[var(--pd-navy)]">{p.name} × {quantity}</span>
           </div>
-          <span className="text-sm font-medium text-[var(--pd-navy)]">${subtotal}</span>
+          <span className="text-sm font-medium text-[var(--pd-navy)]">${listSubtotal}</span>
         </div>
         {data.shade && (
           <p className="text-xs text-[var(--pd-muted)] ml-4 mb-1">
@@ -1563,6 +1627,11 @@ function Step4({ data, onBack, onChange, onSubmit, submitting, equipmentBlock }:
           <div className="mb-3" />
         )}
         <div className="border-t border-[#F0EEE8] pt-3 space-y-1.5">
+          {discount > 0 && (
+            <div className="flex justify-between text-sm font-medium text-[var(--pd-teal-dark)]">
+              <span>{FIRST_CASE_DISCOUNT_LABEL}</span><span>−{formatMoney(discount)}</span>
+            </div>
+          )}
           {designFee > 0 && (
             <div className="flex justify-between text-sm text-[var(--pd-slate)]">
               <span>CAD design fee</span><span>${designFee}</span>
@@ -1632,6 +1701,9 @@ function OrderContent() {
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [confirmingKit, setConfirmingKit] = useState(false);
+  const [firstCaseEligible, setFirstCaseEligible] = useState(false);
+  const [requestingKit, setRequestingKit] = useState(false);
+  const [kitRequestError, setKitRequestError] = useState<string | null>(null);
   const [data, setData] = useState<OrderData>({
     product: null, quantity: 1, shade: "", baseShade: "", toothNumbers: [],
     notes: "", file: null, fileName: "", caseFiles: [], fileUploadError: null,
@@ -1668,6 +1740,7 @@ function OrderContent() {
         return;
       }
       setUserId(user.id);
+      void hasPaidLabCase(supabase, user.id).then((paid) => setFirstCaseEligible(!paid));
 
       const { data: productData } = await supabase
         .from("products").select("*").eq("active", true).order("sort_order");
@@ -1942,7 +2015,7 @@ function OrderContent() {
   const showAiDesign = needsDentbirdDesign(data.product);
   const orderFlow = buildOrderFlow(showAiDesign);
   const activeFlowStep = stepIndexToFlowStep(step, orderFlow);
-  const orderPricing = data.product ? getOrderPricing(data) : null;
+  const orderPricing = data.product ? getOrderPricing(data, firstCaseEligible) : null;
   const flowStepLabel = activeFlowStep
     ? `Step ${step} of ${orderFlow.length} · ${ORDER_FLOW_STEP_LABELS[activeFlowStep]}`
     : undefined;
@@ -1973,6 +2046,23 @@ function OrderContent() {
     }
     setEquipmentProfile((prev) => ({ ...(prev ?? {}), ...patch }));
     goToFlowStep("case");
+  }
+
+  async function requestFreeKit() {
+    if (requestingKit) return;
+    setRequestingKit(true);
+    setKitRequestError(null);
+    try {
+      const res = await fetch("/api/first-case/tray-request", { method: "POST" });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setKitRequestError(result.error || "Could not send the request. Email info@printdenture.com.");
+        return;
+      }
+      setEquipmentProfile((prev) => ({ ...(prev ?? {}), jb_tray_status: result.status ?? "ordered" }));
+    } finally {
+      setRequestingKit(false);
+    }
   }
 
   function handleChecklistChange(itemId: string, value: boolean) {
@@ -2076,7 +2166,7 @@ function OrderContent() {
     }
 
     const p = data.product;
-    const { total, unitPrice, quantity } = getOrderPricing(data);
+    const { total, unitPrice, quantity } = getOrderPricing(data, firstCaseEligible);
     const clinicalNotes = buildClinicalNotes({
       patientName: data.patientName,
       patientChart: data.patientChart,
@@ -2328,6 +2418,11 @@ function OrderContent() {
                     onHaveKit={() => void confirmHaveKit()}
                     confirmingKit={confirmingKit}
                     equipmentBlock={equipmentBlock}
+                    firstCaseEligible={firstCaseEligible}
+                    trayStatus={equipmentProfile?.jb_tray_status}
+                    onRequestFreeKit={() => void requestFreeKit()}
+                    requestingKit={requestingKit}
+                    kitRequestError={kitRequestError}
                     flowStepLabel={flowStepLabel}
                     preferredGroupLabel={serviceGroupLabelFromParam(searchParams.get("group"))}
                   />
@@ -2376,12 +2471,12 @@ function OrderContent() {
               {step === flowStepToIndex(orderFlow, "review") && !showAiDesign && (
                 <Step4 data={data} onChange={(k, v) => update(k, v)}
                   onBack={() => goToFlowStep("rx")}
-                  onSubmit={handleSubmit} submitting={submitting} equipmentBlock={equipmentBlock} />
+                  onSubmit={handleSubmit} submitting={submitting} equipmentBlock={equipmentBlock} firstCaseEligible={firstCaseEligible} />
               )}
               {step === flowStepToIndex(orderFlow, "review") && showAiDesign && (
                 <Step4 data={data} onChange={(k, v) => update(k, v)}
                   onBack={() => goToFlowStep("ai")}
-                  onSubmit={handleSubmit} submitting={submitting} equipmentBlock={equipmentBlock} />
+                  onSubmit={handleSubmit} submitting={submitting} equipmentBlock={equipmentBlock} firstCaseEligible={firstCaseEligible} />
               )}
             </div>
           </main>

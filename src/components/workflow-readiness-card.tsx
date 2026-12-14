@@ -11,6 +11,8 @@ import {
 
 type Props = {
   userId: string;
+  /** No paid lab case yet: the first JB Tray and POP Bow ship free. */
+  firstCaseEligible?: boolean;
   profile: EquipmentProfile;
   onUpdate: (patch: EquipmentProfile) => void;
 };
@@ -70,8 +72,26 @@ function StatusRow({
   );
 }
 
-export default function WorkflowReadinessCard({ userId, profile, onUpdate }: Props) {
+export default function WorkflowReadinessCard({ userId, profile, onUpdate, firstCaseEligible = false }: Props) {
   const [marking, setMarking] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const [requestError, setRequestError] = useState("");
+
+  async function requestFreeKit() {
+    setRequesting(true);
+    setRequestError("");
+    try {
+      const res = await fetch("/api/first-case/tray-request", { method: "POST" });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setRequestError(result.error || "Could not send the request. Email info@printdenture.com.");
+        return;
+      }
+      onUpdate({ ...profile, jb_tray_status: result.status ?? "ordered" });
+    } finally {
+      setRequesting(false);
+    }
+  }
 
   const trayStatus = (profile.jb_tray_status as EquipmentStatus) || "need";
 
@@ -113,6 +133,25 @@ export default function WorkflowReadinessCard({ userId, profile, onUpdate }: Pro
           onMarkReceived={() => void markReceived()}
         />
       </div>
+      {firstCaseEligible && trayStatus === "need" && (
+        <div className="px-4 sm:px-5 py-4 border-t border-[var(--pd-border)] bg-[#E1F5EE]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-[14px] font-medium text-[var(--pd-teal-dark)]">Your first JB Tray and POP Bow are free</p>
+            <p className="text-[12px] text-[var(--pd-teal-dark)] mt-0.5 leading-relaxed">
+              We ship them at no charge. Your first full denture is 50% off at checkout.
+            </p>
+            {requestError && <p className="text-[12px] text-red-700 mt-1">{requestError}</p>}
+          </div>
+          <button
+            type="button"
+            disabled={requesting}
+            onClick={() => void requestFreeKit()}
+            className="h-9 px-4 bg-[var(--pd-teal)] hover:bg-[var(--pd-teal-dark)] text-white text-[13px] font-semibold transition-colors disabled:opacity-40 shrink-0"
+          >
+            {requesting ? "Sending…" : "Send my free kit"}
+          </button>
+        </div>
+      )}
       {!allReady && (
         <div className="px-4 sm:px-5 py-3 bg-[var(--pd-surface)] border-t border-[var(--pd-border)]">
           <p className="text-[12px] text-[var(--pd-slate)] leading-relaxed">

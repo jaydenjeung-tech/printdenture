@@ -94,14 +94,14 @@ export const FIRST_CASE_OFFER = {
     },
   ],
   steps: [
-    { text: "Register your practice and open a provider portal account." },
+    { text: "Register your practice. Then open New case, choose Full denture, and press “Send my free tray and POP Bow.” We ship the kit at no charge." },
     {
-      text: "Your first JB Tray and POP Bow are included. Capture the records, then submit the lab case.",
+      text: "When the kit arrives, capture the impression and bite in one visit, then upload the scan as a full denture case.",
       linkLabel: CHAIRSIDE_INSTRUCTIONS.label,
       linkHref: CHAIRSIDE_INSTRUCTIONS.href,
     },
     {
-      text: "Mention the first-case offer when you submit — we apply 50% off that case and send the tray and POP Bow.",
+      text: "Checkout takes 50% off that first full denture automatically. Nothing to mention or enter.",
     },
   ],
   note: "One lab case, one JB Tray, and one POP Bow per new practice. Additional trays and POP Bow are priced separately. Standard remake policy applies.",

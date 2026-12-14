@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createAppClient } from "@/lib/supabase";
-import { loadOrderDraft, formatDraftSavedAt } from "@/lib/order-draft";
+import { loadOrderDraft, clearOrderDraft, formatDraftSavedAt } from "@/lib/order-draft";
 import { formatCaseNumber } from "@/lib/case-number";
 import { isPracticeProfileComplete } from "@/lib/profile-requirements";
 import WorkflowReadinessCard from "@/components/workflow-readiness-card";
@@ -38,6 +38,18 @@ function DashboardContent() {
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "amount" | "status">("newest");
   const [statusFilter, setStatusFilter] = useState<"all" | "inprogress" | "shipped" | "delivered">("all");
   const [orderDraft, setOrderDraft] = useState<{ productName: string; savedAt: string; step: number } | null>(null);
+  const [checkoutNotice, setCheckoutNotice] = useState<"ordered" | "cancelled" | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("ordered") === "true") {
+      clearOrderDraft();
+      setOrderDraft(null);
+      setCheckoutNotice("ordered");
+    } else if (params.get("payment") === "cancelled") {
+      setCheckoutNotice("cancelled");
+    }
+  }, []);
 
   useEffect(() => {
     const draft = loadOrderDraft();
@@ -172,6 +184,23 @@ function DashboardContent() {
       />
 
       <div className="max-w-4xl mx-auto px-6 lg:px-10 py-10 pb-16">
+        {checkoutNotice === "ordered" && (
+          <div className="mb-6 border border-[#9FE1CB] bg-[#E1F5EE] px-5 py-4" role="status">
+            <p className="text-[15px] font-semibold text-[var(--pd-teal-dark)]">Payment received. Your case is with the lab.</p>
+            <p className="text-[13px] text-[var(--pd-teal-dark)] mt-1 leading-relaxed">
+              A confirmation email is on its way. The case shows as Received below within a minute, and you can follow
+              design, try-in, and shipping here.
+            </p>
+          </div>
+        )}
+        {checkoutNotice === "cancelled" && (
+          <div className="mb-6 border border-amber-200 bg-amber-50 px-5 py-4" role="status">
+            <p className="text-[15px] font-semibold text-amber-950">Payment not completed</p>
+            <p className="text-[13px] text-amber-950/90 mt-1 leading-relaxed">
+              Your case, files, and Rx are saved. Press Complete payment on the case below when you are ready.
+            </p>
+          </div>
+        )}
         {orderDraft && (
           <DashboardDraftBanner step={orderDraft.step} savedAt={formatDraftSavedAt(orderDraft.savedAt)} />
         )}
@@ -189,6 +218,7 @@ function DashboardContent() {
         {profile && userId && (
           <WorkflowReadinessCard
             userId={userId}
+            firstCaseEligible={!orders.some((o) => !!o.paid_at && !o.is_remake && o.order_type !== "equipment")}
             profile={{
               jb_tray_status: profile.jb_tray_status,
               jb_fork_status: profile.jb_fork_status,

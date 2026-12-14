@@ -12,6 +12,44 @@ import {
 import { salesTaxForAddress } from "@/lib/ca-sales-tax";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { prepareCatalogProducts } from "@/lib/products/guard-catalog";
+import { presentPrintableLabProduct } from "@/lib/products/printable-lab";
+import { isSingleCaseProduct, resolveLineItemPrice } from "@/lib/products/arch-pricing";
+import {
+  FIRST_CASE_DISCOUNT_LABEL,
+  FIRST_CASE_NOTE_PREFIX,
+  firstCaseDiscountAmount,
+  hasPaidLabCase,
+  isFirstCaseOfferCategory,
+} from "@/lib/first-case-offer";
+
+/** Crown CAD design fee. The order page notes the request in the order notes. */
+const CAD_DESIGN_FEE = 5;
+
+function archFromOrder(rxArch: string | null | undefined, productName: string | null | undefined): string {
+  if (rxArch) return rxArch;
+  const name = productName ?? "";
+  if (/— Both arches$/.test(name)) return "both";
+  if (/— Upper$/.test(name)) return "upper";
+  if (/— Lower$/.test(name)) return "lower";
+  return "";
+}
+
+type ProductRow = {
+  id: string;
+  category: string;
+  name: string;
+  price: number;
+  description: string;
+  fields: string[];
+  sites?: string[] | null;
+  active?: boolean;
+};
+
+function presentProduct(row: ProductRow): ProductRow {
+  const prepared = prepareCatalogProducts([row])[0] ?? row;
+  return presentPrintableLabProduct(prepared);
+}
 
 export async function POST(req: NextRequest) {
   const stripeKey = process.env.STRIPE_SECRET_KEY;
@@ -64,27 +102,59 @@ export async function POST(req: NextRequest) {
       await supabase.from("orders").update({ status: "pending_payment" }).eq("id", order.id);
     }
 
+    // Price the case on the server from the catalog. Never trust prices written by the browser.
+    const { data: productRow } = await supabase
+      .from("products")
+      .select("*")
+      .eq("id", order.product_id)
+      .maybeSingle();
+    if (!productRow) {
+      return NextResponse.json(
+        { error: "This product is no longer available. Contact info@printdenture.com." },
+        { status: 400 }
+      );
+    }
+    const product = presentProduct(productRow as ProductRow);
+    const { data: rx } = await supabase
+      .from("rx")
+      .select("arch")
+      .eq("order_id", order.id)
+      .maybeSingle();
+    const arch = archFromOrder(rx?.arch, order.product_name);
+    const listUnitPrice = resolveLineItemPrice(product, arch);
+    const quantity = isSingleCaseProduct(product) ? 1 : Math.max(1, Number(order.quantity) || 1);
+    const listSubtotal = listUnitPrice * quantity;
+
+    const firstCase =
+      isFirstCaseOfferCategory(product.category) && !(await hasPaidLabCase(supabase, user.id, order.id));
+    const discount = firstCase ? firstCaseDiscountAmount(listSubtotal) : 0;
+    const productSubtotal = Math.round((listSubtotal - discount) * 100) / 100;
+    const unitPrice = Math.round((productSubtotal / quantity) * 100) / 100;
+
+    const shipping = SHIPPING_FLAT_RATE;
+    const designFee = typeof order.notes === "string" && order.notes.includes("CAD design requested")
+      ? CAD_DESIGN_FEE
+      : 0;
+
     const description = [
       order.shade ? `Teeth: ${order.shade}` : null,
       order.base_shade ? `Base: ${order.base_shade}` : null,
       order.tooth_number ? `Tooth: #${order.tooth_number}` : null,
+      firstCase ? `${FIRST_CASE_DISCOUNT_LABEL} (list $${listSubtotal})` : null,
     ].filter(Boolean).join(" · ") || undefined;
 
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
       {
         price_data: taxedPriceData({
-          name: order.product_name,
+          name: firstCase ? `${order.product_name} — first case 50% off` : order.product_name,
           description,
-          unitAmount: Math.round(order.unit_price * 100),
+          unitAmount: Math.round(unitPrice * 100),
           taxCode: DENTAL_PROSTHETIC_TAX_CODE,
         }),
-        quantity: order.quantity,
+        quantity,
       },
     ];
 
-    const productSubtotal = order.unit_price * order.quantity;
-    const shipping = SHIPPING_FLAT_RATE;
-    const designFee = Math.max(0, order.total_price - productSubtotal - shipping);
     if (designFee > 0) {
       lineItems.push({
         price_data: taxedPriceData({
@@ -104,6 +174,24 @@ export async function POST(req: NextRequest) {
       }),
       quantity: 1,
     });
+
+    const notePrefix = `${FIRST_CASE_NOTE_PREFIX}: 50% off $${listSubtotal}`;
+    const existingNotes: string = typeof order.notes === "string" ? order.notes : "";
+    const withoutOfferNote = existingNotes
+      .split("\n")
+      .filter((line) => !line.startsWith(FIRST_CASE_NOTE_PREFIX))
+      .join("\n")
+      .trim();
+    const notes = firstCase ? [notePrefix, withoutOfferNote].filter(Boolean).join("\n") : withoutOfferNote;
+    await supabase
+      .from("orders")
+      .update({
+        unit_price: unitPrice,
+        quantity,
+        total_price: Math.round((productSubtotal + designFee + shipping) * 100) / 100,
+        notes: notes || null,
+      })
+      .eq("id", order.id);
 
     const { data: profile } = await supabase
       .from("profiles")
@@ -130,6 +218,30 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // Reuse an open Checkout Session for this order (e.g. "Complete payment" from the dashboard).
+    if (order.stripe_session_id) {
+      try {
+        const existing = await stripe.checkout.sessions.retrieve(order.stripe_session_id);
+        if (existing.status === "open" && existing.url && existing.amount_subtotal === lineItems.reduce(
+          (sum, item) => sum + (item.price_data?.unit_amount ?? 0) * (item.quantity ?? 1),
+          0
+        )) {
+          return NextResponse.json({ url: existing.url });
+        }
+        if (existing.status === "complete") {
+          return NextResponse.json(
+            { error: "Payment for this case already went through. Refresh the page in a minute to see it." },
+            { status: 400 }
+          );
+        }
+        if (existing.status === "open") {
+          await stripe.checkout.sessions.expire(existing.id);
+        }
+      } catch (err) {
+        console.error("Could not reuse Checkout Session", order.stripe_session_id, err);
+      }
+    }
+
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
@@ -139,9 +251,9 @@ export async function POST(req: NextRequest) {
           orderType: "lab_case",
         }),
         success_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?ordered=true`,
-        cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/order`,
+        cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?payment=cancelled`,
       },
-      { idempotencyKey: `printdenture-lab-checkout-tax-${order.id}` }
+      { idempotencyKey: `printdenture-lab-checkout-v2-${order.id}-${Math.floor(Date.now() / 60000)}` }
     );
 
     await supabase
