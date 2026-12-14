@@ -8,6 +8,7 @@ export const metadata = {
   title: "The system — PrintDenture",
   description:
     "JB Tray and POP Bow, developed by Prof. Huh Jung-bo for single-appointment denture records.",
+  alternates: { canonical: "/the-system" },
 };
 
 export default function TheSystemPage() {

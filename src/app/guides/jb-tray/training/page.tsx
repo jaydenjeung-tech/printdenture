@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "JB Tray Impression 101 | PrintDenture",
   description:
     "Choose a JB Tray video, then follow each lesson: watch the clip, answer one question, and take the final check.",
+  alternates: { canonical: "/guides/jb-tray/training" },
 };
 
 export default function ImpressionTrainingPage() {

@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
-import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
-import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
+import {
+  SITE_DEFAULT_DESCRIPTION,
+  SITE_DEFAULT_TITLE,
+  SITE_NAME,
+  SITE_URL,
+  jsonLdString,
+  organizationJsonLd,
+} from "@/lib/seo/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -20,10 +26,25 @@ const inter = Inter({
   display: "swap",
 });
 
+const SHARE_TITLE = "Printed full dentures in 2 visits — impression and bite in one tray";
+
 export const metadata: Metadata = {
-  title: "PrintDenture — Try-in on visit 2",
-  description:
-    `Chairside records, then a printed try-in. The design and one revision are included. Another revision is $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping, and a third visit.`,
+  metadataBase: new URL(SITE_URL),
+  title: SITE_DEFAULT_TITLE,
+  description: SITE_DEFAULT_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    title: SHARE_TITLE,
+    description: SITE_DEFAULT_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SHARE_TITLE,
+    description: SITE_DEFAULT_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({
@@ -37,6 +58,10 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} h-full antialiased scroll-smooth`}
     >
       <body className="min-h-full flex flex-col bg-[var(--pd-bg)] text-[var(--pd-navy)] font-sans">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdString(organizationJsonLd()) }}
+        />
         {children}
       </body>
     </html>

@@ -5,6 +5,7 @@ import { LAB_PARTNER } from "@/lib/marketing/copy";
 export const metadata: Metadata = {
   title: "Privacy policy — PrintDenture",
   description: "What PrintDenture collects from a dental practice and who receives it.",
+  alternates: { canonical: "/policies/privacy" },
 };
 
 export default function PrivacyPage() {

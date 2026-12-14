@@ -7,6 +7,7 @@ import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
 export const metadata: Metadata = {
   title: "Terms of service — PrintDenture",
   description: "Terms for dental practices that order lab cases and capture devices from PrintDenture.",
+  alternates: { canonical: "/policies/terms" },
 };
 
 export default function TermsPage() {
