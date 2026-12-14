@@ -7,6 +7,7 @@ export const metadata = {
   title: "First case · 50% off, JB Tray and POP Bow included — PrintDenture",
   description:
     "New practices get 50% off their first lab case, with a JB Tray and POP Bow included, so they can start without buying equipment. Design, printed try-in, QC, and finishing by IDOC Dental Lab.",
+  alternates: { canonical: "/first-case" },
 };
 
 export default function FirstCaseOfferPage() {

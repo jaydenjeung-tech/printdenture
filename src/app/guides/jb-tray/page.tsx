@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "JB Tray Clinical Guide | PrintDenture",
   description:
     "JB Tray (Just Border) chairside reference — features, tray structure, and maxillary and mandibular steps.",
+  alternates: { canonical: "/guides/jb-tray" },
 };
 
 export default function JbTrayGuidePage() {

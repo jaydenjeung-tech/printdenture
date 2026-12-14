@@ -11,6 +11,7 @@ export const metadata = {
   title: "How it works — PrintDenture",
   description:
     `Take records, then check a printed try-in. Design changes from the try-in are included. If that revised design needs another change, the additional revision is $${DESIGN_REVISION_PRICE}.`,
+  alternates: { canonical: "/how-it-works" },
 };
 
 export default function HowItWorksPage() {

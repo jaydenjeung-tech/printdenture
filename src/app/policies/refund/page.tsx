@@ -6,6 +6,7 @@ import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
 export const metadata: Metadata = {
   title: "Refund and remake policy — PrintDenture",
   description: "When a PrintDenture lab case is remade, and when a capture device can be returned.",
+  alternates: { canonical: "/policies/refund" },
 };
 
 export default function RefundPolicyPage() {

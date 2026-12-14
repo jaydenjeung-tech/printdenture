@@ -4,8 +4,69 @@ import { HeroVideoPanel } from "@/components/marketing/hero-video-panel";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { CtaLink } from "@/components/marketing/primitives";
 import { CHAIRSIDE_INSTRUCTIONS, LEARN_MORE_LINKS } from "@/lib/marketing/copy";
-import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
+import type { Metadata } from "next";
+import {
+  DENTURE_DESIGN_PRICE_PER_ARCH,
+  DESIGN_REVISION_PRICE,
+} from "@/lib/products/denture-design";
+import {
+  FLIPPER_MAX_TEETH,
+  FLIPPER_PRICE,
+  FULL_DENTURE_PRICE_PER_ARCH,
+  NIGHT_GUARD_PRICE_PER_ARCH,
+  PARTIAL_PRICE_PER_ARCH,
+} from "@/lib/products/arch-pricing";
 import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
+import { jsonLdString, labProductsJsonLd } from "@/lib/seo/site";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
+
+const HERO_FACTS = [
+  { value: `$${FULL_DENTURE_PRICE_PER_ARCH}`, label: "per arch" },
+  { value: "Try-in", label: "printed, included" },
+  { value: "2 visits", label: "if the try-in is accepted" },
+  { value: "50% off", label: "your first case" },
+] as const;
+
+const OTHER_PRODUCTS = [
+  {
+    name: "Flexible partial",
+    price: `$${PARTIAL_PRICE_PER_ARCH}`,
+    unit: "per arch",
+    detail: "Printed flexible partial with digital clasp design.",
+    href: "/pricing#pricing-partial",
+  },
+  {
+    name: "Temporary flipper",
+    price: `$${FLIPPER_PRICE}`,
+    unit: `up to ${FLIPPER_MAX_TEETH} teeth`,
+    detail: "Printed flipper for a quick interim tooth replacement.",
+    href: "/pricing#pricing-partial",
+  },
+  {
+    name: "Night guard",
+    price: `$${NIGHT_GUARD_PRICE_PER_ARCH}`,
+    unit: "per arch",
+    detail: "Printed in soft, hard, or Thermo-flex. One rate for every material.",
+    href: "/pricing#pricing-removable",
+  },
+  {
+    name: "Denture design only",
+    price: `$${DENTURE_DESIGN_PRICE_PER_ARCH}`,
+    unit: "per arch",
+    detail: "You print in-house. First design and one revision included.",
+    href: "/pricing#pricing-design",
+  },
+] as const;
+
+const PILOT_STUDY = {
+  href: "https://doi.org/10.3390/jcm14248804",
+  citation: "Choi J-W, Yun M-J, Jang I-H, Kim D-H, Lee Y-J, Huh J-B. J. Clin. Med. 2025;14(24):8804.",
+  title:
+    "A comparative analysis of traditional self-curing resin custom tray and thermoplastic tray for final impressions in edentulous patients: a pilot study",
+} as const;
 
 const STEPS = [
   {
@@ -38,20 +99,47 @@ const STEPS = [
 export default function Home() {
   return (
     <MarketingShell>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdString(labProductsJsonLd()) }}
+      />
       <section className="pt-[4.25rem]">
         <div className="relative">
           <div className="relative aspect-video w-full">
             <HeroBackdrop />
           </div>
-          <div className="relative z-30 px-6 py-10 lg:absolute lg:inset-0 lg:flex lg:items-start lg:px-6 lg:pt-16 lg:pb-0">
+          <div className="relative z-30 px-6 py-10 xl:absolute xl:inset-0 xl:flex xl:items-start xl:px-6 xl:pt-14 xl:pb-0">
             <div className="max-w-6xl mx-auto w-full">
-              <div className="max-w-xl">
-                <h1 className="text-[clamp(2.4rem,6vw,4rem)] font-semibold tracking-[-0.04em] leading-[1.05] text-[var(--pd-navy)]">
-                  Less chair time.
-                  <span className="block text-[var(--pd-teal-dark)]">One sitting for the records.</span>
+              <div className="max-w-xl xl:bg-white/80 xl:backdrop-blur-sm xl:p-8 xl:-ml-8">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[var(--pd-teal-dark)]">
+                  Printed full dentures · JB Tray workflow
+                </p>
+                <h1 className="mt-3 text-[clamp(2.2rem,5.5vw,3.75rem)] font-semibold tracking-[-0.04em] leading-[1.05] text-[var(--pd-navy)]">
+                  Impression and bite in one tray.
+                  <span className="block text-[var(--pd-teal-dark)]">No wax rim. Two visits.</span>
                 </h1>
-                <p className="mt-6 text-[18px] sm:text-[20px] leading-relaxed text-[var(--pd-slate)]">
-                  Final impression and jaw relation are captured together, instead of across separate appointments. The printed try-in is the next visit. If nothing needs to change, the case ends there.
+                <p className="mt-5 text-[17px] sm:text-[19px] leading-relaxed text-[var(--pd-slate)]">
+                  The JB Tray captures the final impression and the jaw relation in the same sitting, so there is no separate custom tray or wax rim appointment. Visit 2 is a printed try-in. If it is right, the case ends there.
+                </p>
+                <dl className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-px border border-[var(--pd-border)] bg-[var(--pd-border)]">
+                  {HERO_FACTS.map((fact) => (
+                    <div key={fact.label} className="bg-white/95 px-4 py-3">
+                      <dt className="sr-only">{fact.label}</dt>
+                      <dd className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--pd-navy)]">{fact.value}</dd>
+                      <dd className="text-[12px] leading-snug text-[var(--pd-muted)]">{fact.label}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <CtaLink href="/first-case" className="h-12 px-6 text-[15px]">
+                    Start your first case at 50% off
+                  </CtaLink>
+                  <CtaLink href="/pricing" variant="secondary" className="h-12 px-6 text-[15px] bg-white/90">
+                    See all pricing
+                  </CtaLink>
+                </div>
+                <p className="mt-3 text-[13px] text-[var(--pd-muted)]">
+                  The first JB Tray and POP Bow are included with the first case.
                 </p>
               </div>
             </div>
@@ -152,6 +240,60 @@ export default function Home() {
           <p className="mt-4 text-[17px] leading-relaxed text-[var(--pd-slate)]">
             {`A right try-in ends the case. The design and one revision are already included. If it still needs a change, the printed case ships back and out again: $${DESIGN_REVISION_PRICE} for the revision and $${SHIPPING_FLAT_RATE} one-way shipping, and that delivery is a third visit.`}
           </p>
+        </div>
+      </section>
+
+      <section className="px-6 py-16 bg-[var(--pd-bg)]">
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-[clamp(1.5rem,3vw,2rem)] font-semibold tracking-[-0.03em] text-[var(--pd-navy)]">
+            The same lab prints more than dentures
+          </h2>
+          <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-[var(--pd-slate)]">
+            Order partials, flippers, and night guards on the same account, with the same shipping and the same lab.
+          </p>
+          <ul className="mt-8 grid gap-px border border-[var(--pd-border)] bg-[var(--pd-border)] sm:grid-cols-2 lg:grid-cols-4">
+            {OTHER_PRODUCTS.map((product) => (
+              <li key={product.name} className="bg-white">
+                <Link
+                  href={product.href}
+                  className="flex h-full flex-col px-5 py-6 hover:bg-[var(--pd-surface)] transition-colors"
+                >
+                  <span className="text-[17px] font-semibold text-[var(--pd-navy)]">{product.name}</span>
+                  <span className="mt-2 text-[28px] font-semibold tracking-[-0.03em] text-[var(--pd-teal-dark)]">
+                    {product.price}
+                    <span className="ml-1.5 text-[13px] font-medium tracking-normal text-[var(--pd-muted)]">
+                      {product.unit}
+                    </span>
+                  </span>
+                  <span className="mt-2 text-[14px] leading-relaxed text-[var(--pd-slate)]">{product.detail}</span>
+                  <span className="mt-auto pt-4 text-[14px] font-medium text-[var(--pd-teal-dark)]">See pricing →</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="px-6 py-14 bg-white border-y border-[var(--pd-border)]">
+        <div className="max-w-3xl mx-auto">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--pd-teal-dark)]">
+            Clinical research
+          </p>
+          <h2 className="mt-2 text-[clamp(1.35rem,2.6vw,1.75rem)] font-semibold tracking-[-0.03em] text-[var(--pd-navy)]">
+            Developed and studied at Pusan National University
+          </h2>
+          <p className="mt-3 text-[16px] leading-relaxed text-[var(--pd-slate)]">
+            Prof. Huh Jung-bo&apos;s group compared the JB Tray with two custom-tray techniques for final impressions in edentulous patients.
+          </p>
+          <a
+            href={PILOT_STUDY.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 block border border-[var(--pd-border)] px-5 py-4 hover:bg-[var(--pd-surface)] transition-colors"
+          >
+            <span className="block text-[15px] font-medium text-[var(--pd-navy)]">{PILOT_STUDY.title}</span>
+            <span className="mt-1 block text-[13px] text-[var(--pd-muted)]">{PILOT_STUDY.citation} Read the paper →</span>
+          </a>
         </div>
       </section>
 
