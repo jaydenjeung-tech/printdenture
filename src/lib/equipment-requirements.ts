@@ -198,9 +198,9 @@ export const ORDER_FLOW_STEP_HINTS: Record<OrderFlowStep, OrderFlowStepHint> = {
     bullets: ["Order kits from PrintDenture if needed", "Mark equipment received on your dashboard"],
   },
   case: {
-    title: "Patient, arch, and one scan",
-    description: "Enter the patient, choose the arch, and upload one scan. Photos and notes are optional.",
-    bullets: ["Patient name", "Upper, lower, or both", "One STL, PLY, or OBJ"],
+    title: "Patient, arch, and records",
+    description: "Enter the patient, choose the arch, and upload one scan or choose to mail the impression. Photos and notes are optional.",
+    bullets: ["Patient name", "Upper, lower, or both", "One STL, PLY, or OBJ, or mail the impression"],
   },
   rx: {
     title: "Sign the lab prescription",

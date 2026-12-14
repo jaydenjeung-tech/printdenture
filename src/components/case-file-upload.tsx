@@ -154,19 +154,24 @@ export function CaseFileUploadSection({
   const allowedKinds = [...new Set([...requiredKinds, ...recommendedOnly])];
 
   const hasScan = files.some((file) => file.kind === "scan");
+  const scanRequired = requiredKinds.includes("scan");
 
   return (
     <div className="mb-6 space-y-3">
       <div>
-        <label className={ORDER_LABEL_CLASS}>Upload the scan *</label>
+        <label className={ORDER_LABEL_CLASS}>
+          {scanRequired ? "Upload the scan *" : "Photos or files (optional)"}
+        </label>
         <p className="text-[12px] text-[var(--pd-slate)] leading-relaxed">
-          This is the file the lab designs from. Everything else is optional.
+          {scanRequired
+            ? "This is the file the lab designs from. Everything else is optional."
+            : "Smile photos, a bite note, or a scan if you have one help the setup."}
         </p>
       </div>
 
       <UnifiedDropZone allowedKinds={allowedKinds} onAdd={onAdd} onError={onError} />
 
-      {!hasScan && (
+      {scanRequired && !hasScan && (
         <p className="text-[13px] text-[var(--pd-navy)]">Still needed: one scan file (STL, PLY, or OBJ).</p>
       )}
 
@@ -180,7 +185,7 @@ export function CaseFileUploadSection({
               <span className="min-w-0">
                 <span className="block text-[11px] uppercase tracking-wide text-[var(--pd-muted)]">
                   {CASE_FILE_KIND_META[file.kind].label}
-                  {file.kind === "scan" ? " · required" : " · optional"}
+                  {file.kind === "scan" && scanRequired ? " · required" : " · optional"}
                 </span>
                 <span className="block text-[14px] text-[var(--pd-navy)] truncate">{file.fileName}</span>
               </span>

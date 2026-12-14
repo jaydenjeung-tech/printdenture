@@ -102,6 +102,7 @@ import {
 } from "@/lib/products/denture-design";
 import { buildClinicalNotes, isMissingClinicalColumn } from "@/lib/orders/clinical-notes";
 import { missingColumnFromError } from "@/lib/orders/site-scope";
+import { MAIL_IN_LABEL_PATH, MAIL_IN_RECORDS_NOTE } from "@/lib/mail-in-records";
 import {
   FIRST_CASE_DISCOUNT_LABEL,
   firstCaseDiscountAmount,
@@ -163,6 +164,7 @@ type OrderData = {
   aiDesignError: string;
   designChoice: "ai" | "cad" | "";
   recordChecklist: Record<string, boolean>;
+  recordsByMail: boolean;
 };
 
 const CAD_DESIGN_FEE = 5;
@@ -677,7 +679,8 @@ function Step1({ products, selectedProduct, onSelect, onContinue, onHaveKit, con
 }
 
 // ── Step 2 ─────────────────────────────────────────────────────────────────
-function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove, onFileUploadError, onTeethChange, flowStepLabel, onChecklistChange, showJbShopBanner }: {
+function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove, onFileUploadError, onTeethChange, flowStepLabel, onChecklistChange, showJbShopBanner, onRecordsByMailChange }: {
+  onRecordsByMailChange: (value: boolean) => void;
   data: OrderData;
   onNext: () => void;
   onBack: () => void;
@@ -705,9 +708,27 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
     shade: data.shade,
     acknowledgments: data.recordChecklist,
   };
-  const checklistComplete = isRecordChecklistComplete(p.category, checklistContext);
-  const requiredFileKinds = requiredFileKindsForChecklist(recordChecklistDef);
-  const recommendedFileKinds = recommendedFileKindsForChecklist(recordChecklistDef);
+  const byMail = data.recordsByMail;
+  const mailAckItems = (recordChecklistDef?.items ?? []).filter(
+    (item) => item.tier === "required" && item.satisfier.type === "acknowledgment"
+  );
+  const checklistComplete = byMail
+    ? mailAckItems.every((item) => !!data.recordChecklist[item.id])
+    : isRecordChecklistComplete(p.category, checklistContext);
+  const visibleChecklist = recordChecklistDef && byMail
+    ? {
+        ...recordChecklistDef,
+        intro: "The lab scans your impression or model when it arrives. Photos and notes still help the setup.",
+        jbNote: undefined,
+        items: mailAckItems,
+      }
+    : recordChecklistDef;
+  const scanKinds = requiredFileKindsForChecklist(recordChecklistDef);
+  const requiredFileKinds = byMail ? [] : scanKinds;
+  const recommendedFileKinds = byMail
+    ? [...new Set([...scanKinds, ...recommendedFileKindsForChecklist(recordChecklistDef), "photo" as const])]
+    : recommendedFileKindsForChecklist(recordChecklistDef);
+  const recordsReady = byMail || hasRequiredScan(data.caseFiles);
   const linePrice = resolveLineItemPrice(p, data.arch);
   const shadeRequired = needsShade && !recordChecklistDef;
   const shadeSatisfied = !shadeRequired || !!printResinShadeByLabel(data.shade);
@@ -719,7 +740,7 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
     (!isFlipper || data.toothNumbers.length <= FLIPPER_MAX_TEETH)
   );
   const canProceed = data.patientName.trim().length > 0 &&
-    hasRequiredScan(data.caseFiles) &&
+    recordsReady &&
     checklistComplete &&
     shadeSatisfied &&
     designOk &&
@@ -749,7 +770,10 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
   if (productNeedsDentureBase(p)) {
     tasks.push({ label: "Denture base", done: isDentureBaseShade(data.baseShade) });
   }
-  tasks.push({ label: "One scan (STL, PLY, or OBJ)", done: hasRequiredScan(data.caseFiles) });
+  tasks.push({
+    label: byMail ? "Impression or model by mail" : "One scan (STL, PLY, or OBJ)",
+    done: recordsReady,
+  });
   const ackItems = recordChecklistDef?.items.filter(
     (item) => item.tier === "required" && item.satisfier.type === "acknowledgment"
   ) ?? [];
@@ -765,7 +789,7 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
     <div>
       <OrderStepHeader
         eyebrow={flowStepLabel ?? "Case details"}
-        title="Patient, arch, and one scan"
+        title="Patient, arch, and records"
         lead="Finish the items at the top. The lab designs and prints the case."
       />
 
@@ -1064,6 +1088,50 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
         </div>
       )}
 
+      <div className="mb-5">
+        <label className="block text-sm font-medium text-[var(--pd-navy)] mb-2">How will the lab get the records? *</label>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => onRecordsByMailChange(false)}
+            aria-pressed={!byMail}
+            className={`text-left border px-4 py-3 transition-colors ${
+              !byMail
+                ? "border-[var(--pd-navy)] bg-white ring-1 ring-[var(--pd-navy)]/20"
+                : "border-[var(--pd-border)] bg-[var(--pd-surface)] hover:border-[var(--pd-navy)]/40"
+            }`}
+          >
+            <span className="block text-[14px] font-semibold text-[var(--pd-navy)]">Upload a scan</span>
+            <span className="block text-[12px] text-[var(--pd-slate)] mt-1 leading-relaxed">
+              Intraoral or desktop scan of the impression (STL, PLY, or OBJ). Fastest.
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onRecordsByMailChange(true)}
+            aria-pressed={byMail}
+            className={`text-left border px-4 py-3 transition-colors ${
+              byMail
+                ? "border-[var(--pd-navy)] bg-white ring-1 ring-[var(--pd-navy)]/20"
+                : "border-[var(--pd-border)] bg-[var(--pd-surface)] hover:border-[var(--pd-navy)]/40"
+            }`}
+          >
+            <span className="block text-[14px] font-semibold text-[var(--pd-navy)]">Mail the impression</span>
+            <span className="block text-[12px] text-[var(--pd-slate)] mt-1 leading-relaxed">
+              No scanner needed. Print a free UPS label after checkout and ship the impression or model to the lab.
+            </span>
+          </button>
+        </div>
+        {byMail && (
+          <p className="text-[13px] text-[var(--pd-teal-dark)] bg-[#E1F5EE]/50 border border-[#9FE1CB] px-3 py-2 mt-3 leading-relaxed">
+            After payment, open{" "}
+            <Link href={MAIL_IN_LABEL_PATH} className="font-medium underline">Print a UPS label</Link>{" "}
+            from your dashboard. The lab pays the shipping. Write the patient name on the bag, and the case starts when the
+            impression arrives.
+          </p>
+        )}
+      </div>
+
       <CaseFileUploadSection
         requiredKinds={requiredFileKinds}
         recommendedKinds={recommendedFileKinds}
@@ -1074,9 +1142,9 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
         onError={onFileUploadError}
       />
 
-      {recordChecklistDef && (
+      {visibleChecklist && visibleChecklist.items.length > 0 && (
         <RecordUploadChecklistPanel
-          checklist={recordChecklistDef}
+          checklist={visibleChecklist}
           context={checklistContext}
           onAcknowledgmentChange={onChecklistChange}
         />
@@ -1614,6 +1682,9 @@ function Step4({ data, onBack, onChange, onSubmit, submitting, equipmentBlock, f
             ))}
           </div>
         )}
+        {data.recordsByMail && (
+          <p className="text-xs text-[var(--pd-muted)] ml-4 mb-1">Records: impression or model by mail (UPS label after checkout)</p>
+        )}
         {!data.caseFiles.length && data.fileName && (
           <p className="text-xs text-[var(--pd-muted)] ml-4 mb-1">Scan: {data.fileName}</p>
         )}
@@ -1716,6 +1787,7 @@ function OrderContent() {
     aiDesignStatus: "idle", aiDesignApproved: false, aiDesignSummary: "",
     aiDesignedFileName: "", aiDesignError: "", designChoice: "",
     recordChecklist: {},
+    recordsByMail: false,
   });
   const [labProducts, setLabProducts] = useState<Product[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -2089,6 +2161,7 @@ function OrderContent() {
       file: null,
       fileName: "",
       recordChecklist: emptyRecordChecklistForCategory(product.category),
+      recordsByMail: false,
     }));
   }
 
@@ -2140,7 +2213,7 @@ function OrderContent() {
   }
 
   async function handleSubmit() {
-    if (!data.product || !hasRequiredScan(data.caseFiles)) return;
+    if (!data.product || (!data.recordsByMail && !hasRequiredScan(data.caseFiles))) return;
     if (!isOrderShippingComplete(data)) {
       goToFlowStep("review");
       alert("Please complete your practice name, phone, and shipping address on the review step.");
@@ -2174,6 +2247,7 @@ function OrderContent() {
       shadeNote: data.shadeNote,
       baseShade: data.baseShade,
       notes: [
+        data.recordsByMail ? MAIL_IN_RECORDS_NOTE : null,
         data.notes,
         data.designChoice === "cad"
           ? `CAD design requested (+$${CAD_DESIGN_FEE} design fee)`
@@ -2440,6 +2514,7 @@ function OrderContent() {
                     !canStartJbLabCase(orderCategory(data.product.category), equipmentProfile)
                   }
                   onChecklistChange={handleChecklistChange}
+                  onRecordsByMailChange={(value) => setData((prev) => ({ ...prev, recordsByMail: value }))}
                   onTeethChange={(teeth) => {
                     setData((prev) => {
                       const single = prev.product ? isSingleCaseProduct(prev.product) : false;
