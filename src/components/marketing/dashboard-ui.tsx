@@ -18,9 +18,12 @@ export type DashboardOrder = {
   tracking_number: string | null;
   created_at: string;
   shade: string | null;
+  base_shade?: string | null;
   tooth_number: string | null;
   tooth_numbers: number[] | null;
   notes: string | null;
+  patient_name?: string | null;
+  try_in_decision?: "accepted" | "change" | null;
   stl_file_path: string | null;
   stripe_session_id: string | null;
   paid_at: string | null;
@@ -71,6 +74,13 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   shipped: { label: "Shipped", className: "bg-[#E1F5EE] text-[var(--pd-teal-dark)] border-[#9FE1CB]" },
   delivered: { label: "Delivered", className: "bg-[var(--pd-surface)] text-[var(--pd-muted)] border-[var(--pd-border)]" },
 };
+
+export function practicePatientName(order: Pick<DashboardOrder, "patient_name" | "notes">) {
+  const named = order.patient_name?.trim();
+  if (named) return named;
+  const line = order.notes?.split("\n").find((row) => row.startsWith("Patient:"));
+  return line ? line.slice("Patient:".length).trim() : "";
+}
 
 const REMAKE_REASONS: Record<string, string> = {
   shade: "Shade Mismatch",
@@ -175,11 +185,15 @@ type Message = {
 export function DashboardOrderCard({
   order,
   onReorder,
+  onTryIn,
 }: {
   order: DashboardOrder;
   onReorder: (order: DashboardOrder) => void;
+  onTryIn: (orderId: string, decision: "accepted" | "change") => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [savingTryIn, setSavingTryIn] = useState<"accepted" | "change" | null>(null);
+  const [tryInError, setTryInError] = useState("");
   const [showMessages, setShowMessages] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
@@ -202,6 +216,38 @@ export function DashboardOrderCard({
       : null;
   const upsUrl = `https://www.ups.com/track?tracknum=${order.tracking_number}`;
   const caseNum = formatCaseNumberHash(order.case_number, order.id);
+  const patient = practicePatientName(order);
+  const canDecideTryIn =
+    !order.is_remake &&
+    order.order_type !== "equipment" &&
+    (order.status === "shipped" || order.status === "delivered");
+
+  async function chooseTryIn(decision: "accepted" | "change") {
+    setSavingTryIn(decision);
+    setTryInError("");
+    const response = await fetch("/api/orders/try-in", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId: order.id, decision }),
+    });
+    setSavingTryIn(null);
+    if (!response.ok) {
+      setTryInError("Could not save that. Try again.");
+      return;
+    }
+    onTryIn(order.id, decision);
+    void fetch("/api/message/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId: order.id,
+        message:
+          decision === "accepted"
+            ? "Try-in accepted. No further design change."
+            : "Try-in needs a design change.",
+      }),
+    });
+  }
 
   async function loadMessages() {
     if (loadingMsgs) return;
@@ -270,8 +316,9 @@ export function DashboardOrderCard({
       <button type="button" className="w-full text-left p-5 sm:p-6" onClick={() => setExpanded(!expanded)}>
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-              <p className="font-semibold text-[var(--pd-navy)]">{order.product_name}</p>
+            <p className="font-semibold text-[var(--pd-navy)]">{patient || order.product_name}</p>
+            <div className="flex items-center gap-2 mb-1.5 mt-1 flex-wrap">
+              {patient && <span className="text-[13px] text-[var(--pd-slate)]">{order.product_name}</span>}
               <span className="text-[11px] font-mono font-medium px-2 py-0.5 border border-[var(--pd-border)] bg-[var(--pd-surface)] text-[var(--pd-muted)]">
                 {caseNum}
               </span>
@@ -281,11 +328,6 @@ export function DashboardOrderCard({
               )}
               {!order.paid_at && !order.is_remake && (
                 <StatusBadge className="bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]">Unpaid</StatusBadge>
-              )}
-              {order.ultran_os_number && (
-                <StatusBadge className="bg-[var(--pd-surface)] text-[var(--pd-navy)] border-[var(--pd-border)]">
-                  Ultran {order.ultran_os_number}
-                </StatusBadge>
               )}
               {order.order_type === "equipment" && (
                 <StatusBadge className="bg-[var(--pd-surface)] text-[var(--pd-navy)] border-[var(--pd-border)]">
@@ -300,11 +342,18 @@ export function DashboardOrderCard({
             </div>
             <div className="flex items-center gap-3 flex-wrap text-[12px] text-[var(--pd-muted)]">
               <span>Qty: {order.quantity}</span>
-              {order.shade && <span>Shade: {order.shade}</span>}
+              {order.shade && <span>Teeth: {order.shade}</span>}
+              {order.base_shade && <span>Base: {order.base_shade}</span>}
               {teeth && <span>Tooth {teeth}</span>}
               <span>{date}</span>
             </div>
             {!order.is_remake && <DueDateChip dueDate={order.due_date} />}
+            {order.try_in_decision === "accepted" && (
+              <p className="mt-2 text-[12px] font-medium text-[var(--pd-teal-dark)]">Try-in accepted</p>
+            )}
+            {order.try_in_decision === "change" && (
+              <p className="mt-2 text-[12px] font-medium text-[#C2410C]">Design change requested</p>
+            )}
             <StatusProgress status={order.status} />
           </div>
           <div className="text-right shrink-0">
@@ -346,6 +395,40 @@ export function DashboardOrderCard({
               {formatCaseNumberLabel(order.case_number, order.id)}
             </span>
           </div>
+          {canDecideTryIn && (
+            <div className="pt-1">
+              <p className="text-[12px] text-[var(--pd-slate)] mb-2">
+                The try-in is with the practice. Accept it, or ask for the included design change.
+              </p>
+              <div className="flex gap-2 flex-wrap">
+                <button
+                  type="button"
+                  disabled={savingTryIn !== null}
+                  onClick={() => void chooseTryIn("accepted")}
+                  className={`h-9 px-4 text-[12px] font-medium border transition-colors ${
+                    order.try_in_decision === "accepted"
+                      ? "bg-[var(--pd-teal)] text-white border-[var(--pd-teal)]"
+                      : "bg-white text-[var(--pd-navy)] border-[var(--pd-border)] hover:border-[var(--pd-teal-dark)]"
+                  }`}
+                >
+                  {savingTryIn === "accepted" ? "Saving…" : "Accept try-in"}
+                </button>
+                <button
+                  type="button"
+                  disabled={savingTryIn !== null}
+                  onClick={() => void chooseTryIn("change")}
+                  className={`h-9 px-4 text-[12px] font-medium border transition-colors ${
+                    order.try_in_decision === "change"
+                      ? "bg-[#C2410C] text-white border-[#C2410C]"
+                      : "bg-white text-[var(--pd-navy)] border-[var(--pd-border)] hover:border-[#C2410C]"
+                  }`}
+                >
+                  {savingTryIn === "change" ? "Saving…" : "Needs a change"}
+                </button>
+              </div>
+              {tryInError && <p className="mt-2 text-[12px] text-red-700">{tryInError}</p>}
+            </div>
+          )}
           <div className="flex gap-2 pt-1 flex-wrap">
             {!order.is_remake && (
               <button
@@ -588,6 +671,12 @@ export function DashboardHeader({
                 Edit profile
               </button>
             )}
+            <Link
+              href="/shipping-label"
+              className="h-10 px-4 border border-[var(--pd-border)] bg-white text-[13px] text-[var(--pd-slate)] hover:border-[var(--pd-navy)] hover:text-[var(--pd-navy)] transition-colors inline-flex items-center"
+            >
+              UPS label
+            </Link>
             <CtaLink href="/order" className="h-10 px-5 text-[13px]">
               New case
             </CtaLink>
@@ -759,14 +848,16 @@ export function DashboardFilters({
   );
 }
 
-export function DashboardEmptyState() {
+export function DashboardEmptyState({ kitReady = true }: { kitReady?: boolean }) {
   return (
     <div className="text-center py-20 border border-dashed border-[var(--pd-border-strong)] bg-white">
       <p className="text-[13px] font-semibold uppercase tracking-wider text-[var(--pd-muted)] mb-3">No cases yet</p>
-      <p className="text-[14px] text-[var(--pd-slate)] mb-6 max-w-sm mx-auto">
-        Submit your first lab case after capture — printed try-in and finishing included.
+      <p className="text-[14px] text-[var(--pd-slate)] mb-6 max-w-sm mx-auto leading-relaxed">
+        {kitReady
+          ? "Start a case: pick the appliance, enter the patient, and upload one scan."
+          : "Partials, flippers, and night guards can be sent now. Full dentures open after you confirm the JB Tray above."}
       </p>
-      <CtaLink href="/order">Start first case</CtaLink>
+      <CtaLink href="/order">Start a case</CtaLink>
     </div>
   );
 }

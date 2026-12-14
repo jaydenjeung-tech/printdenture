@@ -188,6 +188,10 @@ export function ShopCartPanel({
               <span>Shipping ({SHIPPING_LABEL})</span>
               <span>${SHIPPING_FLAT_RATE}</span>
             </div>
+            <div className="flex justify-between text-[var(--pd-slate)]">
+              <span>Sales tax</span>
+              <span>From the practice city at payment</span>
+            </div>
             <div className="flex justify-between font-semibold text-[var(--pd-navy)] pt-1">
               <span>Total</span>
               <span>${total}</span>

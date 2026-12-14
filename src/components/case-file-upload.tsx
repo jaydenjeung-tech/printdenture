@@ -26,173 +26,9 @@ function readDroppedFiles(dataTransfer: DataTransfer): File[] {
   return Array.from(dataTransfer.files ?? []);
 }
 
-function FileKindBlock({
-  kind,
-  required,
-  files,
-  onAdd,
-  onRemove,
-  onError,
-}: {
-  kind: CaseFileKind;
-  required: boolean;
-  files: PendingCaseFile[];
-  onAdd: (file: PendingCaseFile) => void;
-  onRemove: (id: string) => void;
-  onError: (message: string | null) => void;
-}) {
-  const meta = CASE_FILE_KIND_META[kind];
-  const kindFiles = files.filter((f) => f.kind === kind);
-  const inputId = `case-file-${kind}`;
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const dragDepth = useRef(0);
-
-  function handleFiles(picked: FileList | File[] | null) {
-    if (!picked?.length) return;
-
-    let added = 0;
-    let lastError: string | null = null;
-
-    for (const file of Array.from(picked)) {
-      const validationError = validateCaseFile(file, kind);
-      if (validationError) {
-        lastError = validationError;
-        continue;
-      }
-      onAdd(createPendingCaseFile(file, kind));
-      added += 1;
-    }
-
-    if (added > 0) onError(null);
-    else if (lastError) onError(lastError);
-  }
-
-  function handleDragEnter(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault();
-    e.stopPropagation();
-    dragDepth.current += 1;
-    setIsDragging(true);
-  }
-
-  function handleDragLeave(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault();
-    e.stopPropagation();
-    dragDepth.current -= 1;
-    if (dragDepth.current <= 0) {
-      dragDepth.current = 0;
-      setIsDragging(false);
-    }
-  }
-
-  function handleDragOver(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault();
-    e.stopPropagation();
-  }
-
-  function handleDrop(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault();
-    e.stopPropagation();
-    dragDepth.current = 0;
-    setIsDragging(false);
-    handleFiles(readDroppedFiles(e.dataTransfer));
-  }
-
-  return (
-    <div
-      onDragEnter={handleDragEnter}
-      onDragLeave={handleDragLeave}
-      onDragOver={handleDragOver}
-      onDrop={handleDrop}
-      className={cn(
-        "border p-4 transition-colors",
-        required ? "border-[#9FE1CB] bg-[#E1F5EE]/20" : "border-[var(--pd-border)] bg-[var(--pd-surface)]/60",
-        isDragging && "border-[var(--pd-teal)] bg-[#E1F5EE]/40 ring-1 ring-[var(--pd-teal)]/30"
-      )}
-    >
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
-        <div>
-          <p className="text-[14px] font-medium text-[var(--pd-navy)]">
-            {meta.label}
-            <span
-              className={`ml-2 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 border ${
-                required
-                  ? "bg-[#E1F5EE] text-[var(--pd-teal-dark)] border-[#9FE1CB]"
-                  : "bg-white text-[var(--pd-slate)] border-[var(--pd-border)]"
-              }`}
-            >
-              {required ? "Required" : "Recommended"}
-            </span>
-          </p>
-          <p className="text-[12px] text-[var(--pd-slate)] mt-0.5">{meta.hint}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          className="h-9 px-4 border border-[var(--pd-border)] bg-white text-[13px] text-[var(--pd-navy)] hover:border-[var(--pd-navy)] shrink-0 transition-colors"
-        >
-          Browse files
-        </button>
-      </div>
-
-      <input
-        ref={inputRef}
-        id={inputId}
-        type="file"
-        accept={meta.accept}
-        multiple
-        className="hidden"
-        onChange={(e) => {
-          handleFiles(e.target.files);
-          e.target.value = "";
-        }}
-      />
-
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        className={cn(
-          "w-full border border-dashed px-4 py-6 text-center transition-colors",
-          isDragging
-            ? "border-[var(--pd-teal)] bg-white/80"
-            : "border-[var(--pd-border)] bg-white/50 hover:border-[var(--pd-teal)]/60 hover:bg-white/80"
-        )}
-      >
-        <p className="text-[13px] font-medium text-[var(--pd-navy)]">
-          {isDragging ? "Drop files here" : "Drag & drop files here"}
-        </p>
-        <p className="text-[12px] text-[var(--pd-muted)] mt-1">
-          or click to browse · {meta.accept}
-        </p>
-      </button>
-
-      {kindFiles.length === 0 ? (
-        <p className="text-[12px] text-[var(--pd-muted)] mt-3">
-          {required
-            ? `Upload at least one ${meta.label.toLowerCase()} file to continue.`
-            : `No ${meta.label.toLowerCase()} yet — optional but helpful.`}
-        </p>
-      ) : (
-        <ul className="space-y-2 mt-3">
-          {kindFiles.map((f) => (
-            <li
-              key={f.id}
-              className="flex items-center justify-between gap-3 border border-[var(--pd-border)] bg-white px-3 py-2"
-            >
-              <span className="text-[14px] text-[var(--pd-navy)] truncate">{f.fileName}</span>
-              <button
-                type="button"
-                onClick={() => onRemove(f.id)}
-                className="text-[12px] text-[var(--pd-muted)] hover:text-red-500 shrink-0"
-              >
-                Remove
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
+function acceptForKinds(kinds: CaseFileKind[]): string {
+  const parts = kinds.flatMap((kind) => CASE_FILE_KIND_META[kind].accept.split(","));
+  return [...new Set(parts.map((part) => part.trim()))].join(",");
 }
 
 function UnifiedDropZone({
@@ -206,6 +42,8 @@ function UnifiedDropZone({
 }) {
   const [isDragging, setIsDragging] = useState(false);
   const dragDepth = useRef(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const accept = acceptForKinds(allowedKinds);
 
   function resolveKind(file: File): CaseFileKind | null {
     const inferred = inferCaseFileKind(file.name);
@@ -276,12 +114,29 @@ function UnifiedDropZone({
       )}
     >
       <p className="text-[14px] font-medium text-[var(--pd-navy)]">
-        {isDragging ? "Drop case files here" : "Drag & drop all case files here"}
+        {isDragging ? "Drop the scan here" : "Drop the scan here"}
       </p>
       <p className="text-[12px] text-[var(--pd-slate)] mt-1.5 max-w-md mx-auto leading-relaxed">
-        Scans (STL, PLY, OBJ) are required. CBCT, photos, PDFs, and ZIP bundles are sorted into the
-        matching section below automatically.
+        One STL, PLY, or OBJ is required. Photos, PDFs, and CBCT zips can go in this same box — they are optional.
       </p>
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        className="mt-4 h-9 px-4 border border-[var(--pd-border)] bg-white text-[13px] text-[var(--pd-navy)] hover:border-[var(--pd-navy)] transition-colors"
+      >
+        Browse files
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          handleFiles(e.target.files);
+          e.target.value = "";
+        }}
+      />
     </div>
   );
 }
@@ -298,53 +153,53 @@ export function CaseFileUploadSection({
   const recommendedOnly = recommendedKinds.filter((k) => !requiredKinds.includes(k));
   const allowedKinds = [...new Set([...requiredKinds, ...recommendedOnly])];
 
+  const hasScan = files.some((file) => file.kind === "scan");
+
   return (
-    <div className="mb-6 space-y-4">
+    <div className="mb-6 space-y-3">
       <div>
-        <label className={ORDER_LABEL_CLASS}>Case files</label>
+        <label className={ORDER_LABEL_CLASS}>Upload the scan *</label>
         <p className="text-[12px] text-[var(--pd-slate)] leading-relaxed">
-          <strong>Required:</strong> at least one scan (STL, PLY, or OBJ) to place the order.
-          <strong className="font-normal"> Recommended files</strong> (CBCT, photos, documents) improve
-          try-in–skip success but are not required to submit. Drag & drop or browse below.
+          This is the file the lab designs from. Everything else is optional.
         </p>
       </div>
 
       <UnifiedDropZone allowedKinds={allowedKinds} onAdd={onAdd} onError={onError} />
 
-      <div className="space-y-3">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pd-teal-dark)]">
-          Required uploads
-        </p>
-        {requiredKinds.map((kind) => (
-          <FileKindBlock
-            key={kind}
-            kind={kind}
-            required
-            files={files}
-            onAdd={onAdd}
-            onRemove={onRemove}
-            onError={onError}
-          />
-        ))}
-      </div>
+      {!hasScan && (
+        <p className="text-[13px] text-[var(--pd-navy)]">Still needed: one scan file (STL, PLY, or OBJ).</p>
+      )}
+
+      {files.length > 0 && (
+        <ul className="space-y-2">
+          {files.map((file) => (
+            <li
+              key={file.id}
+              className="flex items-center justify-between gap-3 border border-[var(--pd-border)] bg-white px-3 py-2"
+            >
+              <span className="min-w-0">
+                <span className="block text-[11px] uppercase tracking-wide text-[var(--pd-muted)]">
+                  {CASE_FILE_KIND_META[file.kind].label}
+                  {file.kind === "scan" ? " · required" : " · optional"}
+                </span>
+                <span className="block text-[14px] text-[var(--pd-navy)] truncate">{file.fileName}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => onRemove(file.id)}
+                className="text-[12px] text-[var(--pd-muted)] hover:text-red-500 shrink-0"
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {recommendedOnly.length > 0 && (
-        <div className="space-y-3">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--pd-slate)]">
-            Recommended uploads
-          </p>
-          {recommendedOnly.map((kind) => (
-            <FileKindBlock
-              key={kind}
-              kind={kind}
-              required={false}
-              files={files}
-              onAdd={onAdd}
-              onRemove={onRemove}
-              onError={onError}
-            />
-          ))}
-        </div>
+        <p className="text-[12px] text-[var(--pd-muted)] leading-relaxed">
+          Optional in the same box: {recommendedOnly.map((kind) => CASE_FILE_KIND_META[kind].label.toLowerCase()).join(", ")}.
+        </p>
       )}
 
       {error && (

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
+import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 
@@ -21,7 +23,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "PrintDenture — Try-in on visit 2",
   description:
-    "Chairside records, then a printed try-in. If nothing needs to change, the case ends there. A revision is delivered on a third visit.",
+    `Chairside records, then a printed try-in. The design and one revision are included. Another revision is $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping, and a third visit.`,
 };
 
 export default function RootLayout({

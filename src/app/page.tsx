@@ -4,6 +4,8 @@ import { HeroVideoPanel } from "@/components/marketing/hero-video-panel";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { CtaLink } from "@/components/marketing/primitives";
 import { CHAIRSIDE_INSTRUCTIONS, LEARN_MORE_LINKS } from "@/lib/marketing/copy";
+import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
+import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
 
 const STEPS = [
   {
@@ -27,7 +29,7 @@ const STEPS = [
     n: "03",
     visit: "Visit 3",
     title: "Definitive delivery",
-    text: "The lab revises the denture, a design fee is added, and the patient returns for delivery.",
+    text: "If the try-in still needs a change, that next revision is $25 and the patient returns for delivery.",
     note: "Only if the try-in needs a change",
     conditional: true,
   },
@@ -148,7 +150,7 @@ export default function Home() {
             2 visits, unless it needs a change
           </p>
           <p className="mt-4 text-[17px] leading-relaxed text-[var(--pd-slate)]">
-            A right try-in ends the case. A design change adds a design fee, and that final delivery is a third visit.
+            {`A right try-in ends the case. The design and one revision are already included. If it still needs a change, the printed case ships back and out again: $${DESIGN_REVISION_PRICE} for the revision and $${SHIPPING_FLAT_RATE} one-way shipping, and that delivery is a third visit.`}
           </p>
         </div>
       </section>

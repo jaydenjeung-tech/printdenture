@@ -11,7 +11,6 @@ import {
   JB_TRAY_MAXILLA_STEPS,
   JB_TRAY_OUTCOMES,
   JB_TRAY_PACKAGE,
-  JB_TRAY_VIDEOS,
 } from "@/lib/guides/jb-tray-guide";
 import {
   GuideAttribution,
@@ -22,7 +21,6 @@ import {
   GuideNavPills,
   GuideSectionHeader,
   GuideStepList,
-  GuideVideoGrid,
 } from "@/components/marketing/guide-ui";
 import { IMPRESSION_TRAINING_PATH } from "@/lib/guides/impression-training";
 import { CtaLink } from "@/components/marketing/primitives";
@@ -46,11 +44,20 @@ export default function JbTrayGuideContent({ showHero = true }: { showHero?: boo
               Start a lab case
             </CtaLink>
           </div>
-          <p className="mt-4 text-[14px] text-[var(--pd-slate)]">
-            <Link href={IMPRESSION_TRAINING_PATH} className="font-medium text-[var(--pd-teal-dark)] hover:underline">
-              JB Tray Impression 101 →
-            </Link>
-          </p>
+          <Link
+            href={IMPRESSION_TRAINING_PATH}
+            className="mt-5 flex max-w-md items-center justify-between gap-3 border-2 border-[var(--pd-teal-dark)] bg-[var(--pd-teal)]/10 px-4 py-3 text-left transition-colors hover:bg-[var(--pd-teal)]/20"
+          >
+            <span>
+              <span className="block text-[14px] font-semibold text-[var(--pd-navy)]">Watch the training</span>
+              <span className="mt-0.5 block text-[13px] leading-snug text-[var(--pd-slate)]">
+                Impression 101 and the clinical cases, one step at a time.
+              </span>
+            </span>
+            <span className="text-[18px] text-[var(--pd-teal-dark)]" aria-hidden>
+              →
+            </span>
+          </Link>
         </GuideHero>
       )}
 
@@ -137,14 +144,6 @@ export default function JbTrayGuideContent({ showHero = true }: { showHero?: boo
         columns={2}
         variant="clinical"
       />
-
-      <GuideSectionHeader
-        id="videos"
-        num={7}
-        title="Instructional videos"
-        description="Watch the JB Tray in action with step-by-step demonstration videos."
-      />
-      <GuideVideoGrid videos={JB_TRAY_VIDEOS} />
 
       <GuideCtaBand
         title="Ready to use JB Tray with PrintDenture?"

@@ -6,6 +6,7 @@ import { useState, useEffect, useMemo } from "react";
 import { CURRENT_SITE, CROWN_CATEGORIES } from "@/lib/products/site-catalog";
 import { prepareCatalogProducts } from "@/lib/products/guard-catalog";
 import { COMPLETE_DENTURE_INTRO } from "@/lib/products/complete-denture-records";
+import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
 import { isJbForkOffering, withoutJbForkCopy } from "@/lib/products/public-catalog";
 import { isPrintableLabProduct, presentPrintableLabProduct } from "@/lib/products/printable-lab";
 import { formatPricingCardPrice } from "@/lib/products/arch-pricing";
@@ -73,7 +74,7 @@ const CATEGORY_META: Record<string, { label: string; description: string; featur
   complete: {
     label: "Full denture",
     description: COMPLETE_DENTURE_INTRO.description,
-    features: ["Printed full denture", "JB Tray records", "Printed try-in included", "Try-in change adds a design fee"],
+    features: ["Printed try-in included", "One design revision included", `Another revision is $25 plus $${SHIPPING_FLAT_RATE} one-way shipping`, "JB Tray records"],
   },
   partial: {
     label: "Partial",

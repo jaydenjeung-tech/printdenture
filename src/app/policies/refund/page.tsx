@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PolicyLayout, PolicySection } from "@/components/marketing/policy-layout";
 import { SHIPPING_FLAT_RATE, SHIPPING_LABEL } from "@/lib/shipping";
+import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
 
 export const metadata: Metadata = {
   title: "Refund and remake policy — PrintDenture",
@@ -23,13 +24,15 @@ export default function RefundPolicyPage() {
       </PolicySection>
       <PolicySection title="Not a remake">
         <p>
-          A new shade, a new tooth setup, or a design change after the included printed try-in is
-          not a free remake. That change adds a design fee before the final denture. A different
+          The case price includes the design, one design revision, and the printed try-in. A
+          further design change, a new shade, or a new tooth setup is not a free remake. The printed
+          case then ships back to the lab and out again. That next revision is ${DESIGN_REVISION_PRICE},
+          plus ${SHIPPING_FLAT_RATE} one-way shipping, before the final denture. A different
           prescription is a new case.
         </p>
         <p>
-          A design-only order pays for the design that was ordered. A later revision is a new
-          design order.
+          A design-only order includes the first design and one revision through the try-in. A later
+          revision is ${DESIGN_REVISION_PRICE}.
         </p>
       </PolicySection>
       <PolicySection title="Capture devices">

@@ -31,8 +31,8 @@ const CATEGORIES: AdminCategory[] = [
   { value: "zirconia", label: "Zirconia Crown", accent: "#2563EB", group: "Crown" },
   { value: "printed", label: "Printed Crown", accent: "#16A34A", group: "Crown" },
   { value: "implant", label: "Implant Crown", accent: "#0EA5E9", group: "Crown" },
-  { value: "nightguard", label: "Night Guard", accent: "#D97706", group: "Guards (shared)" },
-  { value: "sportsguard", label: "Sports Guard", accent: "#9333EA", group: "Guards (shared)" },
+  { value: "nightguard", label: "Printed Night Guard", accent: "#D97706", group: "Night guard" },
+  { value: "sportsguard", label: "Sports Guard", accent: "#9333EA", group: "PrintCrown" },
 ];
 
 const FIELD_OPTIONS = [
@@ -77,6 +77,7 @@ export default function AdminProductsPage() {
   const [seeding, setSeeding] = useState(false);
   const [seedMessage, setSeedMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [showInactive, setShowInactive] = useState(false);
   const { site } = useAdminSite();
 
   useEffect(() => {
@@ -208,8 +209,8 @@ export default function AdminProductsPage() {
       setSeeding(false);
       setSeedMessage(
         body.inserted > 0
-          ? `Restored ${body.inserted} guard product${body.inserted === 1 ? "" : "s"} (Night Guard & Sports Guard, both sites).`
-          : "Night Guard and Sports Guard are already in the catalog."
+          ? `Restored ${body.inserted} guard product${body.inserted === 1 ? "" : "s"}.`
+          : "Printed Night Guard and Sports Guard are already in the catalog."
       );
     } catch {
       setSeedMessage("Guard restore failed.");
@@ -283,8 +284,10 @@ export default function AdminProductsPage() {
     setForm((prev) => ({ ...prev, ...applyCategoryDefaults(category, CATEGORIES) }));
   }
 
-  const visibleProducts =
+  const siteProducts =
     site === "all" ? products : products.filter((product) => productVisibleOnSite(product, site));
+  const inactiveCount = siteProducts.filter((product) => !product.active).length;
+  const visibleProducts = showInactive ? siteProducts : siteProducts.filter((product) => product.active);
   const grouped = CATEGORIES.map((cat) => ({
     ...cat,
     items: visibleProducts.filter((p) => p.category === cat.value),
@@ -308,6 +311,17 @@ export default function AdminProductsPage() {
         {actionError && <AdminNotice variant="error">{actionError}</AdminNotice>}
 
         <AdminProductsLegend />
+
+        {inactiveCount > 0 && (
+          <label className="mb-6 flex items-center gap-2 text-[13px] text-[var(--pd-slate)]">
+            <input
+              type="checkbox"
+              checked={showInactive}
+              onChange={(event) => setShowInactive(event.target.checked)}
+            />
+            Show {inactiveCount} inactive {inactiveCount === 1 ? "product" : "products"} not offered
+          </label>
+        )}
 
         {grouped.map((cat) => (
           <AdminProductCategorySection

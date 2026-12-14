@@ -1,11 +1,8 @@
 import Link from "next/link";
-import { JB_TRAY_GUIDE_PATH, JB_TRAY_VIDEOS } from "@/lib/guides/jb-tray-guide";
+import { JB_TRAY_VIDEOS } from "@/lib/guides/jb-tray-guide";
 import { CHAIRSIDE_INSTRUCTIONS } from "@/lib/marketing/copy";
 
-const video = {
-  guideHref: JB_TRAY_GUIDE_PATH,
-  ...JB_TRAY_VIDEOS[0],
-};
+const video = JB_TRAY_VIDEOS[0];
 
 export function HeroVideoPanel() {
   return (
@@ -32,12 +29,6 @@ export function HeroVideoPanel() {
             className="text-[14px] font-medium text-[var(--pd-teal-dark)] hover:text-[var(--pd-navy)] transition-colors"
           >
             {CHAIRSIDE_INSTRUCTIONS.label} →
-          </Link>
-          <Link
-            href={`${video.guideHref}#videos`}
-            className="text-[14px] font-medium text-[var(--pd-muted)] hover:text-[var(--pd-navy)] transition-colors"
-          >
-            All videos →
           </Link>
         </div>
       </div>

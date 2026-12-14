@@ -54,6 +54,7 @@ export type AdminOrderDetailOrder = {
   remake_note: string | null;
 } & DesignOutsourceFields & {
   design_deliverables?: unknown;
+  design_order?: unknown;
 };
 
 export type AdminOrderDetailRx = {
@@ -63,6 +64,7 @@ export type AdminOrderDetailRx = {
   authorized: boolean;
   margin_type: string | null;
   occlusion: string | null;
+  arch?: string | null;
   guard_type: string | null;
   notes: string | null;
 };
@@ -834,6 +836,10 @@ export function AdminOrderDetailLayout({
               design_outsource_sent_by: order.design_outsource_sent_by,
             }}
             designDeliverables={order.design_deliverables}
+            designOrder={order.design_order}
+            shade={order.shade}
+            arch={rx?.arch}
+            occlusion={rx?.occlusion}
             onSent={onOutsourceSent}
           />
           <AdminOrderDetailCasePanel order={order} teeth={teeth} />

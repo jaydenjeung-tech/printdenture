@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { CAPTURE_DEVICES, PROTOCOL_NOTE } from "@/lib/marketing/devices";
 import { CtaLink, SectionEyebrow } from "@/components/marketing/primitives";
 import { GuideImageFrame } from "@/components/marketing/guide-image";
@@ -51,7 +50,7 @@ export function DeviceDetailSections({ compact = false }: { compact?: boolean })
                   ))}
                 </ul>
                 <div className="flex flex-wrap gap-3">
-                  <CtaLink href={device.guideHref}>Clinical guide & videos</CtaLink>
+                  <CtaLink href={device.guideHref}>Clinical guide</CtaLink>
                   {device.shopHref && (
                     <CtaLink href={device.shopHref} variant="secondary">
                       Order kits
@@ -80,18 +79,7 @@ export function ProtocolChooserNote() {
         <h2 className="text-[clamp(1.25rem,2.5vw,1.75rem)] font-semibold text-[var(--pd-navy)] mb-4">
           {PROTOCOL_NOTE.title}
         </h2>
-        <p className="text-[15px] leading-relaxed text-[var(--pd-slate)] mb-6">{PROTOCOL_NOTE.body}</p>
-        <div className="flex flex-wrap gap-4">
-          {PROTOCOL_NOTE.links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-[14px] font-medium text-[var(--pd-teal-dark)] hover:underline"
-            >
-              {link.label} →
-            </Link>
-          ))}
-        </div>
+        <p className="text-[15px] leading-relaxed text-[var(--pd-slate)]">{PROTOCOL_NOTE.body}</p>
       </div>
     </section>
   );

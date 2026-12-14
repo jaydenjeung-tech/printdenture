@@ -8,10 +8,16 @@ export type ArchPricingTier = {
   both: number;
 };
 
+/** Printed full denture. Charged per arch; both arches are two arches. */
+export const FULL_DENTURE_PRICE_PER_ARCH = 260;
+
+/** Printed flexible partial. Charged per arch; both arches are two arches. */
+export const PARTIAL_PRICE_PER_ARCH = 240;
+
 /** Per category or product-name tier (single-arch price + full-set bundle). */
 export const ARCH_PRICING_BY_CATEGORY: Record<string, ArchPricingTier> = {
-  complete: { upper: 449, lower: 449, both: 849 },
-  jb_tray: { upper: 429, lower: 429, both: 799 },
+  complete: { upper: FULL_DENTURE_PRICE_PER_ARCH, lower: FULL_DENTURE_PRICE_PER_ARCH, both: FULL_DENTURE_PRICE_PER_ARCH * 2 },
+  jb_tray: { upper: FULL_DENTURE_PRICE_PER_ARCH, lower: FULL_DENTURE_PRICE_PER_ARCH, both: FULL_DENTURE_PRICE_PER_ARCH * 2 },
   immediate: { upper: 479, lower: 479, both: 899 },
   overdenture: { upper: 699, lower: 699, both: 1299 },
   design: { upper: 45, lower: 45, both: 90 },
@@ -19,7 +25,11 @@ export const ARCH_PRICING_BY_CATEGORY: Record<string, ArchPricingTier> = {
 
 /** Partial & other prosthesis types priced per product name. */
 export const ARCH_PRICING_BY_PRODUCT_NAME: Record<string, ArchPricingTier> = {
-  "Flexible Partial Denture": { upper: 399, lower: 399, both: 749 },
+  "Flexible Partial Denture": {
+    upper: PARTIAL_PRICE_PER_ARCH,
+    lower: PARTIAL_PRICE_PER_ARCH,
+    both: PARTIAL_PRICE_PER_ARCH * 2,
+  },
   "Cast Metal Partial Denture": { upper: 549, lower: 549, both: 999 },
   "Removable Partial Denture": { upper: 349, lower: 349, both: 649 },
   "Locator Overdenture": { upper: 699, lower: 699, both: 1299 },
@@ -84,7 +94,7 @@ export function getArchPricingTier(product: {
 export const NIGHT_GUARD_PRICE_PER_ARCH = 89;
 
 /** One temporary flipper includes this many teeth at a flat price. */
-export const FLIPPER_PRICE = 129;
+export const FLIPPER_PRICE = 119;
 export const FLIPPER_MAX_TEETH = 3;
 
 export function isTemporaryFlipper(product: { name?: string | null }): boolean {
@@ -96,19 +106,6 @@ export function isSingleCaseProduct(product: { name?: string | null; fields?: re
   if (isTemporaryFlipper(product)) return true;
   const fields = product.fields ?? [];
   return fields.includes("arch") || fields.includes("guardType");
-}
-
-export function archChoicePrice(
-  product: { category: string; name: string; price: number },
-  arch: ArchSelection
-): number | null {
-  if (isTemporaryFlipper(product)) return null;
-  if (isNightGuardProduct(product)) {
-    return arch === "both" ? NIGHT_GUARD_PRICE_PER_ARCH * 2 : NIGHT_GUARD_PRICE_PER_ARCH;
-  }
-  const tier = getArchPricingTier(product);
-  if (!tier) return null;
-  return tier[arch];
 }
 
 export function isNightGuardProduct(product: { category: string; name: string }): boolean {
@@ -153,7 +150,7 @@ export function formatProductPriceHint(product: {
   const tier = getArchPricingTier(product);
   if (!tier) return `$${product.price}`;
   if (tier.upper === tier.lower) {
-    return `Upper/lower $${tier.upper} · Both $${tier.both}`;
+    return `$${tier.upper} per arch`;
   }
   return `From $${Math.min(tier.upper, tier.lower)}`;
 }
@@ -192,6 +189,13 @@ export function formatPricingCardPrice(product: {
       flat: true,
     };
   }
+  if (tier.upper === tier.lower) {
+    return {
+      primary: `$${tier.upper}`,
+      secondary: "per arch",
+      flat: true,
+    };
+  }
   return {
     primary: `$${tier.upper}`,
     secondary: "per arch",
@@ -199,7 +203,6 @@ export function formatPricingCardPrice(product: {
     archTiers: [
       { label: "Upper", price: tier.upper },
       { label: "Lower", price: tier.lower },
-      { label: "Both", price: tier.both },
     ],
   };
 }

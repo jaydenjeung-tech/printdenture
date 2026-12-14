@@ -17,6 +17,7 @@ import {
 import { getDefaultProductForFamily } from "@/lib/equipment-shop";
 
 import { JB_FORK_GUIDE_PATH } from "@/lib/guides/jb-fork-guide";
+import { IMPRESSION_TRAINING_PATH } from "@/lib/guides/impression-training";
 import { JB_TRAY_GUIDE_PATH } from "@/lib/guides/jb-tray-guide";
 
 type EquipmentProduct = {
@@ -186,10 +187,10 @@ export default function EquipmentReadinessStep({
                     </Link>
                     {kind === "jb_tray" && (
                       <Link
-                        href={`${JB_TRAY_GUIDE_PATH}#videos`}
+                        href={IMPRESSION_TRAINING_PATH}
                         className="text-[#378ADD] font-medium hover:underline"
                       >
-                        JB Tray videos →
+                        Watch the training →
                       </Link>
                     )}
                     {kind === "jb_fork" && (

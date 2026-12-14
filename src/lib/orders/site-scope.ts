@@ -52,17 +52,19 @@ function fallbackProduct(order: OrderScopeRow): CatalogProduct | null {
   return null;
 }
 
+/** Column named by Postgres or PostgREST when an insert/update references a column that is not on the table yet. */
+export function missingColumnFromError(error: { message?: string; code?: string } | null | undefined): string | null {
+  const message = error?.message ?? "";
+  const schemaCache = message.match(/could not find the '([^']+)' column/i);
+  if (schemaCache?.[1]) return schemaCache[1];
+  const missing = message.match(/column ["']?(?:[\w]+\.)?([A-Za-z_][\w]*)["']? does not exist/i);
+  if (missing?.[1]) return missing[1];
+  const quoted = message.match(/column ["']([A-Za-z_][\w]*)["']/i);
+  return quoted?.[1] ?? null;
+}
+
 export function isMissingSiteColumn(error: { message?: string; code?: string } | null | undefined) {
-  if (!error) return false;
-  const message = (error.message ?? "").toLowerCase();
-  return (
-    error.code === "42703" ||
-    error.code === "PGRST204" ||
-    (message.includes("site") &&
-      (message.includes("schema cache") ||
-        message.includes("does not exist") ||
-        message.includes("could not find")))
-  );
+  return missingColumnFromError(error) === "site";
 }
 
 export function threadSiteForOrder(
@@ -201,12 +203,13 @@ export async function insertWithOptionalSite<T extends { id: string } = Inserted
   table: "orders" | "support_messages",
   row: Record<string, unknown>
 ): Promise<{ data: T | null; error: { message: string; code?: string } | null }> {
-  const tagged = { ...row, site: CURRENT_SITE };
-  const first = await supabase.from(table).insert(tagged).select().single();
-  if (!first.error) return first as { data: T | null; error: { message: string; code?: string } | null };
-  if (!isMissingSiteColumn(first.error)) {
-    return first as { data: T | null; error: { message: string; code?: string } | null };
+  const payload: Record<string, unknown> = { ...row, site: CURRENT_SITE };
+  let last = await supabase.from(table).insert(payload).select().single();
+  for (let attempt = 0; attempt < 8 && last.error; attempt++) {
+    const column = missingColumnFromError(last.error);
+    if (!column || !Object.prototype.hasOwnProperty.call(payload, column)) break;
+    delete payload[column];
+    last = await supabase.from(table).insert(payload).select().single();
   }
-  const retry = await supabase.from(table).insert(row).select().single();
-  return retry as { data: T | null; error: { message: string; code?: string } | null };
+  return last as { data: T | null; error: { message: string; code?: string } | null };
 }

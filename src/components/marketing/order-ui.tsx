@@ -59,8 +59,7 @@ export function OrderPageHeader() {
           New lab case
         </h1>
         <p className="text-[14px] text-[var(--pd-slate)] mt-2 max-w-2xl leading-relaxed">
-          Printed full dentures, flexible partials, temporary flippers, and printed night guards.
-          Full dentures start with a JB Tray kit from the shop.
+          Pick the appliance, then the patient, the arch, and one scan. A full denture also needs a JB Tray already in the practice.
         </p>
       </div>
     </section>

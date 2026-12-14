@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { createAppClient, getClientUser } from "@/lib/supabase";
 import { verifyAdminAccess } from "@/lib/admin-auth";
 import { insertWithOptionalSite, visibleSupportMessages } from "@/lib/orders/site-scope";
+import { downloadCaseFile } from "@/lib/products/case-files";
+import { readSupportMessage, type SupportAttachment } from "@/lib/support-attachments";
 import { useAdminSite } from "@/components/admin/admin-site";
 type Message = {
   id: string;
@@ -14,6 +16,7 @@ type Message = {
   is_admin: boolean;
   read_at: string | null;
   created_at: string;
+  attachments?: SupportAttachment[] | null;
 };
 
 type Profile = {
@@ -191,7 +194,7 @@ export default function AdminSupportPage() {
                       {conv.profile?.practice_name || "Unknown Practice"}
                     </p>
                     <p className="text-xs text-[#9B9B9B] truncate mt-0.5">
-                      {conv.lastMessage.message}
+                      {readSupportMessage(conv.lastMessage.message, conv.lastMessage.attachments).text}
                     </p>
                     <p className="text-[10px] text-[#C8C6BE] mt-1">
                       {new Date(conv.lastMessage.created_at).toLocaleDateString("en-US", {
@@ -231,7 +234,9 @@ export default function AdminSupportPage() {
 
               {/* Messages */}
               <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                {selectedConv.messages.map(msg => (
+                {selectedConv.messages.map(msg => {
+                  const body = readSupportMessage(msg.message, msg.attachments);
+                  return (
                   <div key={msg.id} className={`flex ${msg.is_admin ? "justify-end" : "justify-start"}`}>
                     <div className="max-w-[75%]">
                       <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
@@ -239,7 +244,21 @@ export default function AdminSupportPage() {
                           ? "bg-[#1A1A1A] text-white rounded-tr-sm"
                           : "bg-white border border-[#E2E0D8] text-[#1A1A1A] rounded-tl-sm"
                       }`}>
-                        {msg.message}
+                        {body.text}
+                        {body.files.length > 0 && (
+                          <div className="mt-2 flex flex-col gap-1">
+                            {body.files.map((file) => (
+                              <button
+                                key={file.path}
+                                type="button"
+                                onClick={() => void downloadCaseFile(file.path)}
+                                className={`text-left text-xs underline ${msg.is_admin ? "text-white" : "text-[#0F6E56]"}`}
+                              >
+                                {file.fileName}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <p className={`text-[10px] mt-1 text-[#9B9B9B] ${msg.is_admin ? "text-right" : "text-left"}`}>
                         {msg.is_admin ? "You · " : ""}
@@ -250,7 +269,8 @@ export default function AdminSupportPage() {
                       </p>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Reply input */}

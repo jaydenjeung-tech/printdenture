@@ -29,14 +29,18 @@ function StatusRow({
   marking: boolean;
 }) {
   const ready = status === "have" && trained;
+  const actionLabel =
+    status === "ordered" ? "It arrived" : status === "have" ? "Training done" : "I already have it";
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 border-b border-[var(--pd-border)] last:border-0">
       <div>
         <p className="text-[14px] font-medium text-[var(--pd-navy)]">{label}</p>
         <p className="text-[12px] text-[var(--pd-muted)] mt-0.5">
           {ready
-            ? "Ready for lab cases"
-            : `${EQUIPMENT_STATUS_LABELS[status]}${trained ? "" : " · training not confirmed"}`}
+            ? "Ready for full denture cases"
+            : status === "need"
+              ? "Not in the practice yet"
+              : `${EQUIPMENT_STATUS_LABELS[status]}${trained ? "" : " · training not confirmed"}`}
         </p>
       </div>
       <div className="flex items-center gap-2 shrink-0">
@@ -51,14 +55,14 @@ function StatusRow({
         >
           {ready ? "Ready" : EQUIPMENT_STATUS_LABELS[status]}
         </span>
-        {status === "ordered" && (
+        {!ready && (
           <button
             type="button"
             disabled={marking}
             onClick={onMarkReceived}
             className="h-8 px-3 bg-[var(--pd-teal)] hover:bg-[var(--pd-teal-dark)] text-white text-[12px] font-medium transition-colors disabled:opacity-40"
           >
-            {marking ? "Saving…" : "Mark received"}
+            {marking ? "Saving…" : actionLabel}
           </button>
         )}
       </div>
@@ -89,13 +93,15 @@ export default function WorkflowReadinessCard({ userId, profile, onUpdate }: Pro
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--pd-teal-dark)] mb-1">
             Capture readiness
           </p>
-          <p className="text-[14px] font-medium text-[var(--pd-navy)]">JB starter kit status</p>
+          <p className="text-[14px] font-medium text-[var(--pd-navy)]">JB Tray for full dentures</p>
           <p className="text-[12px] text-[var(--pd-muted)] mt-0.5">
-            Order the JB Tray kit → mark received → submit lab cases
+            {allReady
+              ? "Full denture cases are open. Partials and night guards never needed the tray."
+              : "Full dentures stay closed until the tray is here. Other cases can be sent now."}
           </p>
         </div>
-        <Link href="/shop" className="text-[12px] font-medium text-[var(--pd-teal-dark)] hover:underline shrink-0">
-          Order equipment →
+        <Link href="/shop?family=jb_tray" className="text-[12px] font-medium text-[var(--pd-teal-dark)] hover:underline shrink-0">
+          Order a tray →
         </Link>
       </div>
       <div className="px-4 sm:px-5">
@@ -110,8 +116,8 @@ export default function WorkflowReadinessCard({ userId, profile, onUpdate }: Pro
       {!allReady && (
         <div className="px-4 sm:px-5 py-3 bg-[var(--pd-surface)] border-t border-[var(--pd-border)]">
           <p className="text-[12px] text-[var(--pd-slate)] leading-relaxed">
-            JB Tray complete-denture cases need the kit in your practice before checkout. Order from the
-            shop, mark it received here when it arrives, then upload scans from your order dashboard.
+            If the tray is already in the practice, use the button on this row. If it is not, order one.
+            Then start a full denture case and upload the scan.
           </p>
         </div>
       )}

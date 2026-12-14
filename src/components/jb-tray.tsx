@@ -38,7 +38,7 @@ export default function JBTray() {
                 href={JB_TRAY_GUIDE_PATH}
                 className="h-11 px-5 rounded-xl bg-[#0F6E56] hover:bg-[#085041] text-white text-sm font-medium inline-flex items-center justify-center transition-colors"
               >
-                Clinical guide & videos
+                Clinical guide
               </Link>
               <Link
                 href="/shop?family=jb_tray"
@@ -67,8 +67,8 @@ export default function JBTray() {
         </div>
 
         <p className="text-[12px] text-[#9CA3AF] text-center mt-10 max-w-2xl mx-auto leading-relaxed">
-          Order upper + lower tray sets from our shop (one box, five sets). ADD POP Bow is sold separately. Step-by-step protocols,
-          tray anatomy, and demonstration videos are on the{" "}
+          Order upper + lower tray sets from our shop (one box, five sets). ADD POP Bow is sold separately. Tray parts and
+          written steps are on the{" "}
           <Link href={JB_TRAY_GUIDE_PATH} className="text-[#0F6E56] font-medium hover:underline">
             full JB Tray guide
           </Link>

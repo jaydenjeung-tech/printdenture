@@ -32,6 +32,7 @@ export type OrderDraftStored = {
   patientChart?: string;
   nextVisit?: string;
   shadeNote?: string;
+  baseShade?: string;
   designShadeLetter?: string;
   designShadeNumber?: string;
   dentistName: string;
@@ -74,6 +75,7 @@ type DraftSource = {
   patientChart?: string;
   nextVisit?: string;
   shadeNote?: string;
+  baseShade?: string;
   designShadeLetter?: string;
   designShadeNumber?: string;
   dentistName: string;
@@ -120,6 +122,7 @@ export function saveOrderDraft(source: DraftSource) {
     patientChart: source.patientChart,
     nextVisit: source.nextVisit,
     shadeNote: source.shadeNote,
+    baseShade: source.baseShade,
     designShadeLetter: source.designShadeLetter,
     designShadeNumber: source.designShadeNumber,
     dentistName: source.dentistName,

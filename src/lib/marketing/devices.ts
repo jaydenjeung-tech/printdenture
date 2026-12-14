@@ -31,7 +31,7 @@ export const CAPTURE_DEVICES: CaptureDevice[] = [
     guideHref: JB_TRAY_GUIDE_PATH,
     shopHref: "/shop?family=jb_tray",
     footnote:
-      "One box includes five upper + lower tray sets. ADD POP Bow is sold separately. Step-by-step protocols and demonstration videos are on the full JB Tray guide.",
+      "One box includes five upper + lower tray sets. ADD POP Bow is sold separately. Tray parts and written steps are on the JB Tray guide.",
   },
   {
     id: "pop-bow",
@@ -57,5 +57,4 @@ export const CAPTURE_DEVICES: CaptureDevice[] = [
 export const PROTOCOL_NOTE = {
   title: "JB Tray, with POP Bow when you need it",
   body: "Complete denture records use the JB Tray: border molding, final impression, and jaw relation in one visit. ADD POP Bow is optional and sold separately when you want occlusal plane, lip line, and anterior tooth position transferred to the lab.",
-  links: [{ label: "JB Tray guide", href: JB_TRAY_GUIDE_PATH }],
 };

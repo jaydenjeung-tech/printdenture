@@ -8,6 +8,7 @@ import {
   DESIGN_OUTSOURCE_SIGNED_URL_SECONDS,
 } from "@/lib/design-outsource";
 import { parseDesignDeliverables } from "@/lib/design-deliverables";
+import { parseDesignOrder } from "@/lib/design-order";
 import { formatCaseNumberLabel } from "@/lib/case-number";
 import { requirePartnerOrderAccess } from "@/lib/partner-api-auth";
 
@@ -90,6 +91,7 @@ export async function GET(_req: NextRequest, context: RouteContext) {
       createdAt: order.created_at,
       status: order.design_outsource_status,
       instructions: order.design_outsource_notes,
+      designOrder: parseDesignOrder(order.design_order),
       caseFiles: downloadFiles,
       deliverables: deliverableDownloads,
     },

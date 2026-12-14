@@ -18,6 +18,7 @@ import {
 import { formatCaseNumberLabel } from "@/lib/case-number";
 import { findDesignPartnerIdByEmail } from "@/lib/partner-api-auth";
 import { getResendFrom, resendErrorMessage, sendResendEmail } from "@/lib/resend-mail";
+import { parseDesignOrder } from "@/lib/design-order";
 
 type SignedFileLink = StoredCaseFile & { url: string };
 
@@ -49,7 +50,14 @@ export async function POST(req: NextRequest) {
 
   const resendKey = process.env.RESEND_API_KEY;
 
-  let body: { orderId?: string; partnerEmail?: string; notes?: string; sendEmail?: boolean };
+  let body: {
+    orderId?: string;
+    partnerEmail?: string;
+    notes?: string;
+    sendEmail?: boolean;
+    saveOnly?: boolean;
+    designOrder?: unknown;
+  };
   try {
     body = await req.json();
   } catch {
@@ -60,9 +68,14 @@ export async function POST(req: NextRequest) {
   const partnerEmail = body.partnerEmail?.trim();
   const notes = body.notes?.trim() ?? "";
   const sendEmail = body.sendEmail === true;
+  const saveOnly = body.saveOnly === true;
+  const designOrder = body.designOrder === undefined ? undefined : parseDesignOrder(body.designOrder);
 
   if (!orderId) return NextResponse.json({ error: "Missing orderId" }, { status: 400 });
-  if (!partnerEmail) {
+  if (body.designOrder !== undefined && !designOrder) {
+    return NextResponse.json({ error: "Design work order is incomplete." }, { status: 400 });
+  }
+  if (!saveOnly && !partnerEmail) {
     return NextResponse.json({ error: "Design partner email is required" }, { status: 400 });
   }
   if (sendEmail && !resendKey) {
@@ -96,9 +109,30 @@ export async function POST(req: NextRequest) {
 
   if (!orderQualifiesForDesignOutsource(category)) {
     return NextResponse.json(
-      { error: "Design outsource is only available for denture cases (complete, partial, immediate, overdenture, reline)" },
+      { error: "Design outsource is only available for denture cases inside PrintDenture (full denture, design, partial, immediate, overdenture, reline)" },
       { status: 400 }
     );
+  }
+
+  if (saveOnly) {
+    if (!designOrder) {
+      return NextResponse.json({ error: "Design work order is incomplete." }, { status: 400 });
+    }
+    const { error: saveError } = await service
+      .from("orders")
+      .update({ design_order: designOrder, updated_at: new Date().toISOString() })
+      .eq("id", orderId);
+    if (saveError) {
+      const hint = saveError.message.includes("design_order")
+        ? " Run Supabase migration 20251119_design_order.sql."
+        : "";
+      return NextResponse.json({ error: `${saveError.message}${hint}` }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true, designOrder });
+  }
+
+  if (!partnerEmail) {
+    return NextResponse.json({ error: "Design partner email is required" }, { status: 400 });
   }
 
   const files = collectOrderCaseFiles(order);
@@ -299,6 +333,7 @@ export async function POST(req: NextRequest) {
       design_outsource_partner_id: partnerUserId,
       design_outsource_notes: notes || null,
       design_outsource_sent_by: userId,
+      ...(designOrder ? { design_order: designOrder } : {}),
       updated_at: sentAt,
     })
     .eq("id", orderId);

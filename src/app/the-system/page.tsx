@@ -1,11 +1,13 @@
 import { MarketingShell, PageHero } from "@/components/marketing/marketing-shell";
 import { DeviceDetailSections, ProtocolChooserNote } from "@/components/marketing/device-sections";
-import { CtaLink } from "@/components/marketing/primitives";
+import { GuideImageFrame } from "@/components/marketing/guide-image";
+import { CtaLink, SectionEyebrow } from "@/components/marketing/primitives";
+import { HUH_JUNGBO_PROFILE } from "@/lib/marketing/copy";
 
 export const metadata = {
   title: "The system — PrintDenture",
   description:
-    "JB Tray and POP Bow — a clinically-developed capture system for single-appointment denture records.",
+    "JB Tray and POP Bow, developed by Prof. Huh Jung-bo for single-appointment denture records.",
 };
 
 export default function TheSystemPage() {
@@ -20,21 +22,40 @@ export default function TheSystemPage() {
       <DeviceDetailSections />
       <ProtocolChooserNote />
 
-      <section className="py-16 px-6 bg-[var(--pd-navy)] text-white">
-        <div className="max-w-3xl mx-auto text-center">
-          <p className="text-[17px] leading-relaxed text-[#A8C4D4] mb-8">
-            Eight-plus clinical devices developed by the same prosthodontics faculty. Exclusively
-            available in the U.S. through PrintDenture.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3">
-            <CtaLink href="/clinical">Clinical background</CtaLink>
-            <CtaLink
-              href="/providers#apply"
-              variant="secondary"
-              className="border-white/30 text-white hover:bg-white hover:text-[var(--pd-navy)]"
-            >
-              Become a provider
-            </CtaLink>
+      <section id="inventor" className="scroll-mt-28 py-20 px-6">
+        <div className="max-w-7xl mx-auto grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+          <GuideImageFrame
+            src={HUH_JUNGBO_PROFILE.src}
+            alt={HUH_JUNGBO_PROFILE.alt}
+            variant="banner"
+            className="mx-auto w-full max-w-lg lg:mx-0"
+          />
+          <div>
+            <SectionEyebrow>The inventor</SectionEyebrow>
+            <h2 className="text-[clamp(1.5rem,3vw,2rem)] font-semibold tracking-[-0.03em] text-[var(--pd-navy)] mb-2">
+              Huh Jung-bo, DDS, PhD
+            </h2>
+            <p className="text-[15px] font-medium text-[var(--pd-teal-dark)] mb-6">
+              Professor of Prosthodontics, Pusan National University
+            </p>
+            <p className="text-[16px] leading-relaxed text-[var(--pd-slate)] mb-6">
+              Inventor of eight or more clinical prosthetic devices used in denture and removable
+              prosthodontics workflows. The JB capture system reflects decades of faculty-led
+              development focused on reducing chair time while keeping the records rigorous.
+            </p>
+            <ul className="space-y-3 mb-8">
+              {[
+                "Inventor of 8+ clinical prosthetic devices",
+                "Faculty-led device development",
+                "Exclusive U.S. distribution through PrintDenture",
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-3 text-[14px] text-[var(--pd-slate)]">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 bg-[var(--pd-teal)]" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <CtaLink href="/providers#apply">Become a provider</CtaLink>
           </div>
         </div>
       </section>

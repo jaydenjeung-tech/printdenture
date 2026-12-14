@@ -14,10 +14,11 @@ export type DesignOutsourceFields = {
   design_outsource_sent_by: string | null;
 };
 
-/** Denture prosthetics eligible for JD CAD outsource (not guards). */
+/** Denture prosthetics eligible for design outsource inside PrintDenture (not guards). */
 export const DESIGN_OUTSOURCE_CATEGORIES = [
   "complete",
   "jb_tray",
+  "design",
   "immediate",
   "partial",
   "overdenture",
@@ -27,6 +28,7 @@ export const DESIGN_OUTSOURCE_CATEGORIES = [
 export const DESIGN_OUTSOURCE_CATEGORY_LABELS: Record<string, string> = {
   complete: "Complete denture",
   jb_tray: "Complete denture (JB Tray)",
+  design: "Full denture design",
   immediate: "Immediate denture",
   partial: "Partial denture",
   overdenture: "Overdenture / All-on-X",

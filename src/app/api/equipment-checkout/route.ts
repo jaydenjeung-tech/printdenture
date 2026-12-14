@@ -4,6 +4,13 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { SHIPPING_FLAT_RATE, SHIPPING_LABEL } from "@/lib/shipping";
 import { siteCheckoutFields } from "@/lib/stripe-checkout";
+import {
+  SHIPPING_TAX_CODE,
+  TANGIBLE_GOODS_TAX_CODE,
+  isCompleteShipTo,
+  taxedPriceData,
+} from "@/lib/stripe-tax";
+import { salesTaxForAddress } from "@/lib/ca-sales-tax";
 import { insertWithOptionalSite } from "@/lib/orders/site-scope";
 import {
   equipmentFieldTagForKind,
@@ -150,26 +157,24 @@ export async function POST(req: NextRequest) {
     }
 
     const stripeLineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = resolvedLines.map((line) => ({
-      price_data: {
-        currency: "usd",
-        product_data: {
-          name: line.quantity > 1 ? `${line.product.name} × ${line.quantity}` : line.product.name,
-          description: [
-            getVariantShortLabel(line.product.fields ?? []),
-            line.product.description || undefined,
-          ].filter(Boolean).join(" — ") || undefined,
-        },
-        unit_amount: line.product.price * 100,
-      },
+      price_data: taxedPriceData({
+        name: line.quantity > 1 ? `${line.product.name} × ${line.quantity}` : line.product.name,
+        description: [
+          getVariantShortLabel(line.product.fields ?? []),
+          line.product.description || undefined,
+        ].filter(Boolean).join(" — ") || undefined,
+        unitAmount: Math.round(line.product.price * 100),
+        taxCode: TANGIBLE_GOODS_TAX_CODE,
+      }),
       quantity: line.quantity,
     }));
 
     stripeLineItems.push({
-      price_data: {
-        currency: "usd",
-        product_data: { name: `Shipping (${SHIPPING_LABEL})` },
-        unit_amount: shipping * 100,
-      },
+      price_data: taxedPriceData({
+        name: `Shipping (${SHIPPING_LABEL})`,
+        unitAmount: Math.round(shipping * 100),
+        taxCode: SHIPPING_TAX_CODE,
+      }),
       quantity: 1,
     });
 
@@ -183,6 +188,31 @@ export async function POST(req: NextRequest) {
     }
     const successUrl = `${process.env.NEXT_PUBLIC_APP_URL}${safeReturn}${safeReturn.includes("?") ? "&" : "?"}${successParams.toString()}`;
     const cancelUrl = `${process.env.NEXT_PUBLIC_APP_URL}${safeReturn}`;
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("practice_name, first_name, last_name, address, city, state, zip")
+      .eq("id", user.id)
+      .maybeSingle();
+    const profileShipTo = {
+      name: profile?.practice_name || [profile?.first_name, profile?.last_name].filter(Boolean).join(" "),
+      line1: profile?.address ?? "",
+      city: profile?.city ?? "",
+      state: profile?.state ?? "",
+      postalCode: profile?.zip ?? "",
+    };
+    const shipTo = isCompleteShipTo(profileShipTo) ? profileShipTo : null;
+    const tax = salesTaxForAddress(subtotal, shipTo ?? {});
+    if (tax.cents > 0) {
+      stripeLineItems.push({
+        price_data: {
+          currency: "usd",
+          unit_amount: tax.cents,
+          product_data: { name: tax.label },
+        },
+        quantity: 1,
+      });
+    }
 
     const session = await stripe.checkout.sessions.create(
       {
@@ -201,7 +231,7 @@ export async function POST(req: NextRequest) {
         success_url: successUrl,
         cancel_url: cancelUrl,
       },
-      { idempotencyKey: `printdenture-equip-checkout-${orderIds[0]}` }
+      { idempotencyKey: `printdenture-equip-checkout-tax-${orderIds[0]}` }
     );
 
     await supabase

@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import {
   ORDER_BTN_PRIMARY,
   ORDER_INPUT_CLASS,
+  chipClass,
 } from "@/components/marketing/order-ui";
 import {
   CASE_FILE_KIND_META,
@@ -23,6 +24,17 @@ import {
   parseDesignDeliverables,
   type DesignDeliverable,
 } from "@/lib/design-deliverables";
+import {
+  DESIGN_JAWS,
+  DESIGN_OCCLUSIONS,
+  DESIGN_SERVICE_TYPES,
+  DESIGN_SHADE_LETTERS,
+  DESIGN_SHADE_NUMBERS,
+  DESIGN_YES_NO,
+  parseDesignOrder,
+  prefillDesignOrder,
+  type DesignOrder,
+} from "@/lib/design-order";
 
 type Props = {
   orderId: string;
@@ -36,6 +48,10 @@ type Props = {
   designDeliverables?: unknown;
   defaultPartnerEmail?: string;
   defaultPartnerName?: string;
+  designOrder?: unknown;
+  shade?: string | null;
+  arch?: string | null;
+  occlusion?: string | null;
   onSent: (fields: Partial<DesignOutsourceFields>) => void;
   className?: string;
 };
@@ -48,6 +64,10 @@ export function AdminDesignOutsourcePanel({
   designDeliverables,
   defaultPartnerEmail = "",
   defaultPartnerName = "JD",
+  designOrder: savedDesignOrder,
+  shade,
+  arch,
+  occlusion,
   onSent,
   className,
 }: Props) {
@@ -67,11 +87,45 @@ export function AdminDesignOutsourcePanel({
     outsource.design_outsource_email || defaultPartnerEmail
   );
   const [notes, setNotes] = useState(outsource.design_outsource_notes || "");
+  const [workOrder, setWorkOrder] = useState<DesignOrder>(
+    () =>
+      parseDesignOrder(savedDesignOrder) ??
+      prefillDesignOrder({
+        productName: order.product_name,
+        shade,
+        arch,
+        occlusion,
+      })
+  );
+  const [savingOrder, setSavingOrder] = useState(false);
   const [sendEmail, setSendEmail] = useState(false);
   const [sending, setSending] = useState(false);
   const [successNote, setSuccessNote] = useState("");
   const [error, setError] = useState("");
   const [markingDone, setMarkingDone] = useState(false);
+
+  async function saveWorkOrder() {
+    setError("");
+    setSuccessNote("");
+    setSavingOrder(true);
+    try {
+      const res = await fetch("/api/admin/design-outsource", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, saveOnly: true, designOrder: workOrder }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not save the design work order.");
+        return;
+      }
+      setSuccessNote("Design work order saved.");
+    } catch {
+      setError("Could not save the design work order.");
+    } finally {
+      setSavingOrder(false);
+    }
+  }
 
   async function handleSend(force = false) {
     if (!partnerEmail.trim()) {
@@ -99,11 +153,12 @@ export function AdminDesignOutsourcePanel({
       const res = await fetch("/api/admin/design-outsource", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+          body: JSON.stringify({
           orderId,
           partnerEmail: partnerEmail.trim(),
           notes: notes.trim(),
           sendEmail,
+          designOrder: workOrder,
         }),
       });
       const data = await res.json();
@@ -159,7 +214,7 @@ export function AdminDesignOutsourcePanel({
             {defaultPartnerName} design outsource
           </h2>
           <p className="text-[12px] text-[var(--pd-slate)] mt-0.5">
-            Assign scans &amp; Rx to {defaultPartnerName} for CAD design via the partner portal
+            Assign scans and Rx here. The designer works in the PrintDenture partner portal.
           </p>
         </div>
         <AdminDesignOutsourceStatusBadge
@@ -171,7 +226,7 @@ export function AdminDesignOutsourcePanel({
       <div className="p-4 space-y-4">
         {!qualifies ? (
           <p className="text-[13px] text-[var(--pd-slate)] border border-[var(--pd-border)] bg-[var(--pd-surface)] px-3 py-2.5 leading-relaxed">
-            JD outsource is for denture cases (complete, partial, immediate, overdenture, reline).
+            JD outsource is for denture cases managed in PrintDenture (full denture, design, partial, immediate, overdenture, reline).
             {order.product_name ? (
               <>
                 {" "}
@@ -185,6 +240,73 @@ export function AdminDesignOutsourcePanel({
         ) : (
           <>
         <FilePreviewList files={files} />
+
+        <div className="space-y-3 border border-[var(--pd-border)] bg-[var(--pd-surface)] p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--pd-muted)]">
+            Design work order
+          </p>
+          <WorkOrderChoice
+            label="Service type"
+            value={workOrder.serviceType}
+            options={DESIGN_SERVICE_TYPES}
+            onChange={(serviceType) => setWorkOrder((prev) => ({ ...prev, serviceType }))}
+          />
+          <WorkOrderChoice
+            label="Print & milling"
+            value={workOrder.printMilling}
+            options={DESIGN_YES_NO}
+            onChange={(printMilling) => setWorkOrder((prev) => ({ ...prev, printMilling }))}
+          />
+          <WorkOrderChoice
+            label="24-hour express"
+            value={workOrder.express}
+            options={DESIGN_YES_NO}
+            onChange={(express) => setWorkOrder((prev) => ({ ...prev, express }))}
+          />
+          <WorkOrderChoice
+            label="Jaw"
+            value={workOrder.jaw}
+            options={DESIGN_JAWS}
+            onChange={(jaw) => setWorkOrder((prev) => ({ ...prev, jaw }))}
+          />
+          <WorkOrderChoice
+            label="Shade letter"
+            value={workOrder.shadeLetter}
+            options={DESIGN_SHADE_LETTERS}
+            onChange={(shadeLetter) => setWorkOrder((prev) => ({ ...prev, shadeLetter }))}
+          />
+          <WorkOrderChoice
+            label="Shade number"
+            value={workOrder.shadeNumber}
+            options={DESIGN_SHADE_NUMBERS}
+            onChange={(shadeNumber) => setWorkOrder((prev) => ({ ...prev, shadeNumber }))}
+          />
+          <WorkOrderChoice
+            label="Occlusion"
+            value={workOrder.occlusion}
+            options={DESIGN_OCCLUSIONS}
+            onChange={(occlusionChoice) => setWorkOrder((prev) => ({ ...prev, occlusion: occlusionChoice }))}
+          />
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--pd-muted)] mb-1.5">
+              Additional directions
+            </label>
+            <textarea
+              value={workOrder.directions}
+              onChange={(e) => setWorkOrder((prev) => ({ ...prev, directions: e.target.value }))}
+              rows={3}
+              className={`${ORDER_INPUT_CLASS} text-[13px] py-2 resize-y min-h-[72px]`}
+            />
+          </div>
+          <button
+            type="button"
+            disabled={savingOrder}
+            onClick={() => void saveWorkOrder()}
+            className="h-9 px-4 text-[13px] border border-[var(--pd-border)] bg-white text-[var(--pd-navy)] hover:bg-[var(--pd-surface)] transition-colors"
+          >
+            {savingOrder ? "Saving…" : "Save work order"}
+          </button>
+        </div>
 
         {outsource.design_outsource_sent_at && (
           <p className="text-[12px] text-[var(--pd-muted)]">
@@ -354,6 +476,38 @@ function AdminDesignDeliverablesList({
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+function WorkOrderChoice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly T[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--pd-muted)] mb-1.5">
+        {label}
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => onChange(option)}
+            className={chipClass(value === option, "h-8 px-2.5 text-[12px]")}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

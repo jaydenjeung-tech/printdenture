@@ -1,4 +1,5 @@
-/** JB Tray clinical guide — content aligned with JB & JD Design (PNUADD). */
+import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
+import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
 
 export const JB_TRAY_GUIDE_PATH = "/guides/jb-tray";
 
@@ -19,7 +20,7 @@ export const JB_TRAY_FEATURES = [
   {
     title: "Fewer patient visits",
     description:
-      "The tray combines the final impression and jaw relation in one visit. The try-in is the next visit. If nothing needs to change, the case ends there. A revision is a third visit.",
+      `The tray combines the final impression and jaw relation in one visit. The try-in is the next visit, and one design revision is included to get there. If the try-in still needs a change, the printed case ships back and out again: $${DESIGN_REVISION_PRICE} for the revision and $${SHIPPING_FLAT_RATE} one-way shipping, and a third visit.`,
   },
   {
     title: "Digital & analog solution",
@@ -149,5 +150,4 @@ export const JB_TRAY_GUIDE_SECTIONS = [
   { id: "maxilla", label: "Maxillary application" },
   { id: "mandible", label: "Mandibular application" },
   { id: "outcomes", label: "Clinical outcomes" },
-  { id: "videos", label: "Instructional videos" },
 ] as const;

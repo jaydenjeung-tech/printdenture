@@ -21,6 +21,7 @@ import { LAB_PARTNER } from "@/lib/marketing/copy";
 import { shopFamilyTabClass, shopVariantClass } from "@/components/marketing/shop-ui";
 import { isOrderShippingComplete } from "@/lib/profile-requirements";
 import { SHIPPING_FLAT_RATE, SHIPPING_LABEL } from "@/lib/shipping";
+import { formatMoney, salesTaxForAddress } from "@/lib/ca-sales-tax";
 import {
   saveOrderDraft,
   loadOrderDraft,
@@ -78,7 +79,6 @@ import {
   ARCH_OPTIONS,
   FLIPPER_MAX_TEETH,
   FLIPPER_PRICE,
-  archChoicePrice,
   formatArchLabel,
   formatOrderProductName,
   formatProductPriceHint,
@@ -90,13 +90,18 @@ import {
 } from "@/lib/products/arch-pricing";
 import { TRY_IN_REVISION_NOTE, isCompleteDentureCategory } from "@/lib/products/complete-denture-records";
 import {
+  DENTURE_BASE_SHADES,
   DESIGN_OCCLUSIONS,
-  DESIGN_SHADE_LETTERS,
-  DESIGN_SHADE_NUMBERS,
-  dentureDesignShade,
+  PRINT_RESIN_TOOTH_SHADES,
+  isDentureBaseShade,
+  DENTURE_DESIGN_SUMMARY,
   isDentureDesignProduct,
+  isPrintResinToothShade,
+  printResinShadeByLabel,
+  productNeedsDentureBase,
 } from "@/lib/products/denture-design";
 import { buildClinicalNotes, isMissingClinicalColumn } from "@/lib/orders/clinical-notes";
+import { missingColumnFromError } from "@/lib/orders/site-scope";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type Product = {
@@ -115,6 +120,7 @@ type OrderData = {
   product: Product | null;
   quantity: number;
   shade: string;
+  baseShade: string;
   toothNumbers: number[];
   notes: string;
   file: File | null;
@@ -162,7 +168,19 @@ function getOrderPricing(data: OrderData) {
   const subtotal = unitPrice * quantity;
   const shipping = SHIPPING_FLAT_RATE;
   const designFee = data.designChoice === "cad" ? CAD_DESIGN_FEE : 0;
-  return { subtotal, shipping, designFee, unitPrice, quantity, total: subtotal + shipping + designFee };
+  const merchandise = subtotal + designFee;
+  const tax = salesTaxForAddress(merchandise, { city: data.city, state: data.state });
+  return {
+    subtotal,
+    shipping,
+    designFee,
+    unitPrice,
+    quantity,
+    taxCents: tax.cents,
+    taxLabel: tax.label,
+    total: merchandise + shipping,
+    amountDue: merchandise + shipping + tax.cents / 100,
+  };
 }
 
 function needsDentbirdDesign(product: Product | null) {
@@ -176,6 +194,7 @@ function draftFieldsFromStored(draft: OrderDraftStored, product: Product): Parti
     product,
     quantity: draft.quantity,
     shade: draft.shade,
+    baseShade: draft.baseShade ?? "",
     toothNumbers: draft.toothNumbers,
     notes: draft.notes,
     file: null,
@@ -215,7 +234,6 @@ function draftFieldsFromStored(draft: OrderDraftStored, product: Product): Parti
   };
 }
 
-const SHADES = ["A1", "A2", "A3", "A3.5", "B1", "B2", "B3", "C1", "C2", "D2", "Match existing"];
 const MARGIN_TYPES = ["Feather", "Chamfer", "Shoulder"];
 const OCCLUSIONS = ["Light", "Normal", "Heavy"];
 const GUARD_TYPES = ["Soft", "Hard", "Thermo-flex"];
@@ -385,11 +403,13 @@ function EquipmentNoticeCard({
 }
 
 // ── Step 1 ─────────────────────────────────────────────────────────────────
-function Step1({ products, selectedProduct, onSelect, onContinue, flowStepLabel, preferredGroupLabel, equipmentBlock }: {
+function Step1({ products, selectedProduct, onSelect, onContinue, onHaveKit, confirmingKit, flowStepLabel, preferredGroupLabel, equipmentBlock }: {
   products: Product[];
   selectedProduct: Product | null;
   onSelect: (p: Product) => void;
   onContinue: () => void;
+  onHaveKit: () => void;
+  confirmingKit: boolean;
   equipmentBlock?: string | null;
   flowStepLabel?: string;
   preferredGroupLabel?: string | null;
@@ -438,7 +458,7 @@ function Step1({ products, selectedProduct, onSelect, onContinue, flowStepLabel,
       <OrderStepHeader
         eyebrow={flowStepLabel ?? "Product"}
         title="What are you ordering?"
-        lead="Pick the prosthesis and record protocol here. You will choose upper, lower, or both arches in case details."
+        lead="Pick one product. The next screen asks for the patient, the arch, and a scan."
       />
 
       {visibleGroups.length > 1 && (
@@ -549,30 +569,42 @@ function Step1({ products, selectedProduct, onSelect, onContinue, flowStepLabel,
               </p>
             )}
           </div>
-          <button
-            type="button"
-            className={`${ORDER_BTN_NAVY} h-12 px-6 w-full sm:w-auto shrink-0`}
-            disabled={!selectedProduct || !!equipmentBlock}
-            onClick={onContinue}
-          >
-            Continue to case details
-          </button>
-        </div>
+          {equipmentBlock ? null : (
+            <button
+              type="button"
+              className={`${ORDER_BTN_NAVY} h-12 px-6 w-full sm:w-auto shrink-0`}
+              disabled={!selectedProduct}
+              onClick={onContinue}
+            >
+              Continue to case details
+            </button>
+          )}
+          </div>
         {equipmentBlock && (
-          <div className="border border-amber-200 bg-amber-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-[12px] text-amber-950 leading-relaxed">{equipmentBlock}</p>
-            <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+          <div className="border border-amber-200 bg-amber-50 px-4 py-4 space-y-3">
+            <div>
+              <p className="text-[14px] font-semibold text-amber-950">This full denture needs a JB Tray in the practice</p>
+              <p className="text-[13px] text-amber-950/90 mt-1 leading-relaxed">
+                Do one of these. Partials, flippers, and night guards do not need a tray — switch tabs above to order those now.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
               {selectedProduct && shopHrefForProductCategory(orderCategory(selectedProduct.category)) && (
                 <Link
                   href={shopHrefForProductCategory(orderCategory(selectedProduct.category))!}
-                  className={`${ORDER_BTN_PRIMARY} h-9 px-4 text-[12px]`}
+                  className={`${ORDER_BTN_PRIMARY} h-10 px-4 text-[13px]`}
                 >
-                  Open Shop
+                  I need a tray — open the shop
                 </Link>
               )}
-              <Link href="/dashboard" className={`${ORDER_BTN_BACK} h-9 px-4 text-[12px] text-amber-950 border-amber-300`}>
-                Mark kit received
-              </Link>
+              <button
+                type="button"
+                className={`${ORDER_BTN_NAVY} h-10 px-4 text-[13px]`}
+                disabled={confirmingKit}
+                onClick={onHaveKit}
+              >
+                {confirmingKit ? "Saving…" : "I already have the tray"}
+              </button>
             </div>
           </div>
         )}
@@ -615,10 +647,9 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
   const recommendedFileKinds = recommendedFileKindsForChecklist(recordChecklistDef);
   const linePrice = resolveLineItemPrice(p, data.arch);
   const shadeRequired = needsShade && !recordChecklistDef;
-  const shadeSatisfied =
-    !shadeRequired || !!data.shade || data.caseFiles.some((f) => f.kind === "photo");
+  const shadeSatisfied = !shadeRequired || !!printResinShadeByLabel(data.shade);
   const designOk = !isDesign || Boolean(
-    data.arch && data.designShadeLetter && data.designShadeNumber && data.occlusion
+    data.arch && isPrintResinToothShade(data.designShadeLetter, data.designShadeNumber) && data.occlusion
   );
   const toothCountOk = !needsTooth || (
     data.toothNumbers.length > 0 &&
@@ -631,15 +662,69 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
     designOk &&
     toothCountOk &&
     (needsGuard ? (data.guardType && data.arch) : true) &&
-    (needsArch ? !!data.arch : true);
+    (needsArch ? !!data.arch : true) &&
+    (!productNeedsDentureBase(p) || isDentureBaseShade(data.baseShade));
+
+  const tasks: { label: string; done: boolean }[] = [
+    { label: "Patient name", done: data.patientName.trim().length > 0 },
+  ];
+  if (needsArch && !needsGuard) {
+    tasks.push({ label: "Arch — upper, lower, or both", done: !!data.arch });
+  }
+  if (needsGuard) {
+    tasks.push({ label: "Guard type", done: !!data.guardType });
+    tasks.push({ label: "Arch", done: !!data.arch });
+  }
+  if (needsTooth) {
+    tasks.push({
+      label: isFlipper ? `Teeth, up to ${FLIPPER_MAX_TEETH}` : "Teeth on the chart",
+      done: toothCountOk,
+    });
+  }
+  if (isDesign) tasks.push({ label: "Shade and occlusion", done: designOk });
+  if (shadeRequired) tasks.push({ label: "Tooth shade", done: shadeSatisfied });
+  if (productNeedsDentureBase(p)) {
+    tasks.push({ label: "Denture base", done: isDentureBaseShade(data.baseShade) });
+  }
+  tasks.push({ label: "One scan (STL, PLY, or OBJ)", done: hasRequiredScan(data.caseFiles) });
+  const ackItems = recordChecklistDef?.items.filter(
+    (item) => item.tier === "required" && item.satisfier.type === "acknowledgment"
+  ) ?? [];
+  if (ackItems.length > 0) {
+    tasks.push({
+      label: "Try-in confirmation",
+      done: ackItems.every((item) => !!data.recordChecklist[item.id]),
+    });
+  }
+  const nextTask = tasks.find((task) => !task.done);
 
   return (
     <div>
       <OrderStepHeader
         eyebrow={flowStepLabel ?? "Case details"}
-        title="Upload scans & preferences"
-        lead="Send your scan files and case details — our lab handles denture design and fabrication."
+        title="Patient, arch, and one scan"
+        lead="Finish the items at the top. The lab designs and prints the case."
       />
+
+      <ol className="mb-6 grid gap-2 sm:grid-cols-2">
+        {tasks.map((task, index) => (
+          <li
+            key={task.label}
+            className={`flex items-center gap-2 border px-3 py-2 text-[13px] ${
+              task.done
+                ? "border-[#9FE1CB] bg-[#E1F5EE]/50 text-[var(--pd-teal-dark)]"
+                : nextTask?.label === task.label
+                  ? "border-[var(--pd-navy)] bg-white text-[var(--pd-navy)] font-medium"
+                  : "border-[var(--pd-border)] bg-white text-[var(--pd-slate)]"
+            }`}
+          >
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center text-[11px] font-semibold">
+              {task.done ? "✓" : index + 1}
+            </span>
+            {task.label}
+          </li>
+        ))}
+      </ol>
 
       <div className="flex items-center gap-3 p-4 border border-[var(--pd-border)] bg-white mb-6">
         <div className="w-0.5 h-8 shrink-0" style={{ background: p.accent }} />
@@ -699,23 +784,17 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
       {needsArch && !needsGuard && (
         <div className="mb-5">
           <label className="block text-sm font-medium text-[var(--pd-navy)] mb-2">Arch *</label>
-          <p className="text-xs text-[var(--pd-slate)] mb-3 leading-relaxed">
-            Select which arch(es) this lab case covers. Price updates based on your selection.
-          </p>
           <div className="flex flex-wrap gap-2">
-            {ARCH_OPTIONS.map((a) => {
-              const price = archChoicePrice(p, a.value);
-              return (
-                <button
-                  key={a.value}
-                  type="button"
-                  onClick={() => onChange("arch", a.value)}
-                  className={chipClass(data.arch === a.value, "px-4 h-9 text-sm")}
-                >
-                  {a.label}{price != null ? ` · $${price}` : ""}
-                </button>
-              );
-            })}
+            {ARCH_OPTIONS.map((a) => (
+              <button
+                key={a.value}
+                type="button"
+                onClick={() => onChange("arch", a.value)}
+                className={chipClass(data.arch === a.value, "px-4 h-9 text-sm")}
+              >
+                {a.label}
+              </button>
+            ))}
           </div>
         </div>
       )}
@@ -723,37 +802,26 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
       {isDesign && (
         <div className="mb-5 space-y-5">
           <p className="text-[13px] text-[var(--pd-slate)] bg-[var(--pd-surface)] border border-[var(--pd-border)] px-3 py-2 leading-relaxed">
-            Design only, $45 per arch. Fabrication and try-in are not included. After payment, Ultran assigns the design vendor.
+            {DENTURE_DESIGN_SUMMARY}
           </p>
           <div>
             <label className="block text-sm font-medium text-[var(--pd-navy)] mb-2">Teeth shade *</label>
-            <div className="flex flex-wrap gap-2 mb-2">
-              {DESIGN_SHADE_LETTERS.map((letter) => (
-                <button
-                  key={letter}
-                  type="button"
-                  onClick={() => {
-                    onChange("designShadeLetter", letter);
-                    onChange("shade", dentureDesignShade(letter, data.designShadeNumber));
-                  }}
-                  className={chipClass(data.designShadeLetter === letter, "px-3 h-8 text-sm")}
-                >
-                  {letter}
-                </button>
-              ))}
-            </div>
+            <p className="text-xs text-[var(--pd-slate)] mb-3 leading-relaxed">
+              The print resin reproduces these tooth shades: A1, A2, A3, B1, B2, and BL3.
+            </p>
             <div className="flex flex-wrap gap-2">
-              {DESIGN_SHADE_NUMBERS.map((number) => (
+              {PRINT_RESIN_TOOTH_SHADES.map((shade) => (
                 <button
-                  key={number}
+                  key={shade.label}
                   type="button"
                   onClick={() => {
-                    onChange("designShadeNumber", number);
-                    onChange("shade", dentureDesignShade(data.designShadeLetter, number));
+                    onChange("designShadeLetter", shade.letter);
+                    onChange("designShadeNumber", shade.number);
+                    onChange("shade", shade.label);
                   }}
-                  className={chipClass(data.designShadeNumber === number, "px-3 h-8 text-sm")}
+                  className={chipClass(data.shade === shade.label, "px-3 h-8 text-sm")}
                 >
-                  {number}
+                  {shade.label}
                 </button>
               ))}
             </div>
@@ -844,11 +912,14 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
       {needsShade && (
         <div className="mb-5">
           <label className="block text-sm font-medium text-[var(--pd-navy)] mb-2">Shade *</label>
+          <p className="text-xs text-[var(--pd-slate)] mb-3 leading-relaxed">
+            The print resin reproduces these tooth shades: A1, A2, A3, B1, B2, and BL3.
+          </p>
           <div className="flex flex-wrap gap-2">
-            {SHADES.map((s) => (
-              <button key={s} onClick={() => onChange("shade", s)}
-                className={chipClass(data.shade === s, "px-3 h-8 text-sm")}>
-                {s}
+            {PRINT_RESIN_TOOTH_SHADES.map((shade) => (
+              <button key={shade.label} type="button" onClick={() => onChange("shade", shade.label)}
+                className={chipClass(data.shade === shade.label, "px-3 h-8 text-sm")}>
+                {shade.label}
               </button>
             ))}
           </div>
@@ -859,9 +930,30 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
             type="text"
             value={data.shadeNote}
             onChange={(e) => onChange("shadeNote", e.target.value)}
-            placeholder="Match the existing denture, or split anterior and posterior shades"
+            placeholder="Anything the technician should know about this shade"
             className={ORDER_INPUT_CLASS}
           />
+        </div>
+      )}
+
+      {productNeedsDentureBase(p) && (
+        <div className="mb-5">
+          <label className="block text-sm font-medium text-[var(--pd-navy)] mb-2">Denture base *</label>
+          <p className="text-xs text-[var(--pd-slate)] mb-3 leading-relaxed">
+            Pink base. The print resin comes in Original, Light, and Dark.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {DENTURE_BASE_SHADES.map((shade) => (
+              <button
+                key={shade}
+                type="button"
+                onClick={() => onChange("baseShade", shade)}
+                className={chipClass(data.baseShade === shade, "px-4 h-9 text-sm")}
+              >
+                {shade}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -883,15 +975,12 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
           <div className="mb-5">
             <label className="block text-sm font-medium text-[var(--pd-navy)] mb-2">Arch *</label>
             <div className="flex flex-wrap gap-2">
-              {ARCH_OPTIONS.map((a) => {
-                const price = archChoicePrice(p, a.value);
-                return (
-                  <button key={a.value} type="button" onClick={() => onChange("arch", a.value)}
-                    className={chipClass(data.arch === a.value, "px-4 h-9 text-sm")}>
-                    {a.label}{price != null ? ` · $${price}` : ""}
-                  </button>
-                );
-              })}
+              {ARCH_OPTIONS.map((a) => (
+                <button key={a.value} type="button" onClick={() => onChange("arch", a.value)}
+                  className={chipClass(data.arch === a.value, "px-4 h-9 text-sm")}>
+                  {a.label}
+                </button>
+              ))}
             </div>
           </div>
         </>
@@ -930,12 +1019,6 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
         />
       )}
 
-      {recordChecklistDef && !checklistComplete && (
-        <p className="text-[13px] text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 mb-5 leading-relaxed">
-          Confirm the required checklist item to continue. Recommended uploads are optional but help the setup.
-        </p>
-      )}
-
       {/* Notes */}
       <div className="mb-8">
         <label className="block text-sm font-medium text-[var(--pd-navy)] mb-2">
@@ -954,9 +1037,12 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
           disabled={!canProceed}
           onClick={onNext}
         >
-          Continue
+          Continue to the prescription
         </button>
       </div>
+      {nextTask && (
+        <p className="text-[13px] text-[var(--pd-navy)] mt-3">Still needed: {nextTask.label}.</p>
+      )}
     </div>
   );
 }
@@ -999,8 +1085,14 @@ function Step3Rx({ data, onNext, onBack, onChange, flowStepLabel }: {
           )}
           {needsShade && data.shade && (
             <div>
-              <span className="text-[var(--pd-muted)]">Shade </span>
+              <span className="text-[var(--pd-muted)]">Teeth </span>
               <span className="font-medium text-[var(--pd-navy)]">{data.shade}</span>
+            </div>
+          )}
+          {productNeedsDentureBase(p) && data.baseShade && (
+            <div>
+              <span className="text-[var(--pd-muted)]">Base </span>
+              <span className="font-medium text-[var(--pd-navy)]">{data.baseShade}</span>
             </div>
           )}
         </div>
@@ -1388,7 +1480,7 @@ function Step4({ data, onBack, onChange, onSubmit, submitting, equipmentBlock }:
   equipmentBlock?: string | null;
 }) {
   const p = data.product!;
-  const { subtotal, shipping, designFee, quantity, total } = getOrderPricing(data);
+  const { subtotal, shipping, designFee, quantity, taxCents, taxLabel, amountDue } = getOrderPricing(data);
   const canSubmit = data.firstName && data.lastName && data.practiceName &&
     data.address && data.city && data.state && data.zip && data.phone && !equipmentBlock;
 
@@ -1433,9 +1525,13 @@ function Step4({ data, onBack, onChange, onSubmit, submitting, equipmentBlock }:
         </div>
         {data.shade && (
           <p className="text-xs text-[var(--pd-muted)] ml-4 mb-1">
-            Shade: {data.shade}
+            Teeth: {data.shade}
+            {data.baseShade ? ` · Base: ${data.baseShade}` : ""}
             {data.toothNumbers.length > 0 && ` · Tooth ${[...data.toothNumbers].sort((a,b)=>a-b).map(n=>`#${n}`).join(", ")}`}
           </p>
+        )}
+        {!data.shade && data.baseShade && (
+          <p className="text-xs text-[var(--pd-muted)] ml-4 mb-1">Base: {data.baseShade}</p>
         )}
         {data.guardType && <p className="text-xs text-[var(--pd-muted)] ml-4 mb-1">Guard: {data.guardType} · Arch: {formatArchLabel(data.arch)}</p>}
         {data.arch && !data.guardType && (
@@ -1475,8 +1571,11 @@ function Step4({ data, onBack, onChange, onSubmit, submitting, equipmentBlock }:
           <div className="flex justify-between text-sm text-[var(--pd-slate)]">
             <span>Shipping ({SHIPPING_LABEL})</span><span>${shipping}</span>
           </div>
+          <div className="flex justify-between text-sm text-[var(--pd-slate)]">
+            <span>{taxLabel}</span><span>{formatMoney(taxCents / 100)}</span>
+          </div>
           <div className="flex justify-between text-base font-bold text-[var(--pd-navy)]">
-            <span>Total</span><span>${total}</span>
+            <span>Total</span><span>{formatMoney(amountDue)}</span>
           </div>
         </div>
       </div>
@@ -1513,7 +1612,7 @@ function Step4({ data, onBack, onChange, onSubmit, submitting, equipmentBlock }:
           disabled={!canSubmit || submitting}
           onClick={onSubmit}
         >
-          {submitting ? "Placing order..." : `Place order · $${total}`}
+          {submitting ? "Placing order..." : `Place order · ${formatMoney(amountDue)}`}
         </button>
       </div>
       <p className="text-xs text-center text-[var(--pd-muted)] mt-4">
@@ -1532,8 +1631,9 @@ function OrderContent() {
   const searchParams = useSearchParams();
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmingKit, setConfirmingKit] = useState(false);
   const [data, setData] = useState<OrderData>({
-    product: null, quantity: 1, shade: "", toothNumbers: [],
+    product: null, quantity: 1, shade: "", baseShade: "", toothNumbers: [],
     notes: "", file: null, fileName: "", caseFiles: [], fileUploadError: null,
     firstName: "", lastName: "", practiceName: "",
     address: "", city: "", state: "", zip: "", phone: "",
@@ -1748,6 +1848,7 @@ function OrderContent() {
         product: data.product,
         quantity: data.quantity,
         shade: data.shade,
+        baseShade: data.baseShade,
         toothNumbers: data.toothNumbers,
         notes: data.notes,
         fileName: data.fileName,
@@ -1859,6 +1960,21 @@ function OrderContent() {
     goToFlowStep("case");
   }
 
+  async function confirmHaveKit() {
+    if (!userId || confirmingKit) return;
+    setConfirmingKit(true);
+    const supabase = createAppClient();
+    const patch = { jb_tray_status: "have" as const, jb_tray_trained: true };
+    const { error } = await supabase.from("profiles").update(patch).eq("id", userId);
+    setConfirmingKit(false);
+    if (error) {
+      alert("Could not save the tray status. Try again from the dashboard.");
+      return;
+    }
+    setEquipmentProfile((prev) => ({ ...(prev ?? {}), ...patch }));
+    goToFlowStep("case");
+  }
+
   function handleChecklistChange(itemId: string, value: boolean) {
     setData((prev) => ({
       ...prev,
@@ -1874,6 +1990,7 @@ function OrderContent() {
       quantity: 1,
       toothNumbers: [],
       shade: "",
+      baseShade: "",
       occlusion: "",
       designShadeLetter: "",
       designShadeNumber: "",
@@ -1965,6 +2082,7 @@ function OrderContent() {
       patientChart: data.patientChart,
       nextVisit: data.nextVisit,
       shadeNote: data.shadeNote,
+      baseShade: data.baseShade,
       notes: [
         data.notes,
         data.designChoice === "cad"
@@ -2000,14 +2118,16 @@ function OrderContent() {
       patient_chart: data.patientChart.trim() || null,
       requested_delivery: data.nextVisit || null,
       shade_note: data.shadeNote.trim() || null,
+      base_shade: data.baseShade || null,
     };
     let { data: order, error: orderError } = await insertWithOptionalSite(supabase, "orders", orderRow);
     if (orderError && isMissingClinicalColumn(orderError)) {
-      const { patient_name, patient_chart, requested_delivery, shade_note, ...withoutClinical } = orderRow;
+      const { patient_name, patient_chart, requested_delivery, shade_note, base_shade, ...withoutClinical } = orderRow;
       void patient_name;
       void patient_chart;
       void requested_delivery;
       void shade_note;
+      void base_shade;
       ({ data: order, error: orderError } = await insertWithOptionalSite(supabase, "orders", withoutClinical));
     }
 
@@ -2073,10 +2193,15 @@ function OrderContent() {
       }
     }
 
-    await supabase.from("orders").update({
+    const fileUpdate = await supabase.from("orders").update({
       stl_file_path: primaryScanPath,
       case_files: uploadedFiles,
     }).eq("id", order.id);
+    if (fileUpdate.error && missingColumnFromError(fileUpdate.error)) {
+      await supabase.from("orders").update({
+        stl_file_path: primaryScanPath,
+      }).eq("id", order.id);
+    }
 
     // 4. 프로필 업데이트
     await supabase.from("profiles").update({
@@ -2097,7 +2222,16 @@ function OrderContent() {
     const res = await fetch("/api/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId: order.id }),
+      body: JSON.stringify({
+        orderId: order.id,
+        shipping: {
+          name: data.practiceName || `${data.firstName} ${data.lastName}`.trim(),
+          line1: data.address,
+          city: data.city,
+          state: data.state,
+          postalCode: data.zip,
+        },
+      }),
     });
 
     const { url, error } = await res.json();
@@ -2161,7 +2295,7 @@ function OrderContent() {
           orderFlow={orderFlow}
           activeFlowStep={activeFlowStep}
           productName={data.product?.name}
-          total={orderPricing?.total}
+          total={orderPricing?.amountDue}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-8 items-start">
@@ -2191,6 +2325,8 @@ function OrderContent() {
                     selectedProduct={data.product}
                     onSelect={selectProduct}
                     onContinue={continueFromProduct}
+                    onHaveKit={() => void confirmHaveKit()}
+                    confirmingKit={confirmingKit}
                     equipmentBlock={equipmentBlock}
                     flowStepLabel={flowStepLabel}
                     preferredGroupLabel={serviceGroupLabelFromParam(searchParams.get("group"))}

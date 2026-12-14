@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -16,8 +17,8 @@ type UserState = {
   role: AppNavRole;
 };
 
-const ACCOUNT_LINKS = [
-  { label: "Dashboard", href: "/dashboard" },
+const PRACTICE_LINKS = [
+  { label: "Cases", href: "/dashboard" },
   { label: "Support", href: "/support" },
 ];
 
@@ -55,7 +56,8 @@ export default function SiteHeader({ labName }: { labName?: string }) {
     pathname.startsWith("/clinical") ||
     pathname.startsWith("/providers") ||
     pathname.startsWith("/auth") ||
-    pathname.startsWith("/guides");
+    pathname.startsWith("/guides") ||
+    pathname.startsWith("/shipping-label");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -166,15 +168,7 @@ export default function SiteHeader({ labName }: { labName?: string }) {
     if (mobile) {
       return (
         <>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--pd-muted)]">
-            Site
-          </p>
-          {NAV_LINKS.map(renderLink)}
-          <hr className="border-[var(--pd-border)]" />
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--pd-muted)]">
-            Account
-          </p>
-          {ACCOUNT_LINKS.map(renderLink)}
+          {PRACTICE_LINKS.map(renderLink)}
           <Link
             href="/order"
             onClick={() => setOpen(false)}
@@ -197,9 +191,7 @@ export default function SiteHeader({ labName }: { labName?: string }) {
 
     return (
       <div className="flex items-center gap-5 lg:gap-6 flex-wrap justify-center">
-        {NAV_LINKS.map(renderLink)}
-        <span className="w-px h-4 bg-current opacity-20 shrink-0 hidden xl:block" aria-hidden />
-        {ACCOUNT_LINKS.map(renderLink)}
+        {PRACTICE_LINKS.map(renderLink)}
       </div>
     );
   }
@@ -288,6 +280,23 @@ export default function SiteHeader({ labName }: { labName?: string }) {
             <PrintDentureLogo variant={lightChrome ? "light" : "dark"} size="md" />
           </Link>
           <LabPartnerHeaderTag light={lightChrome} name={labName} />
+          <a
+            href="https://www.add-ondental.com/sub/pro_view_09.php"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="add-on Dental Products Inc (opens in new tab)"
+            className={`hidden xl:inline-flex items-center border-l pl-3 ml-1 h-[26px] shrink-0 ${
+              lightChrome ? "border-[var(--pd-border)]" : "border-white/20"
+            }`}
+          >
+            <Image
+              src="/images/brand/addon-dental.png"
+              alt=""
+              width={150}
+              height={40}
+              className="h-[26px] w-auto"
+            />
+          </a>
         </div>
 
         <nav className="hidden lg:flex items-center gap-7 flex-1 justify-center">

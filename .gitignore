@@ -46,3 +46,6 @@ next-env.d.ts
 
 .env*.local
 .vercel
+
+# Training videos are served from Supabase Storage (bucket "videos/training")
+/public/videos/jbtray-101-*.mp4

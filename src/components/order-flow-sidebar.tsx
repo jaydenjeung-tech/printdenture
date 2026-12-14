@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { SHIPPING_LABEL } from "@/lib/shipping";
+import { formatMoney } from "@/lib/ca-sales-tax";
 import {
   ORDER_FLOW_STEP_HINTS,
   ORDER_FLOW_STEP_LABELS,
@@ -14,6 +15,9 @@ type OrderPricing = {
   shipping: number;
   designFee: number;
   total: number;
+  taxCents?: number;
+  taxLabel?: string;
+  amountDue?: number;
 };
 
 type OrderFlowSidebarProps = {
@@ -108,10 +112,13 @@ export function OrderFlowSidebar({
           </p>
           <p className="text-[14px] font-semibold text-[var(--pd-navy)] mt-2 leading-snug">{productName}</p>
           <p className="text-[12px] text-[var(--pd-muted)] mt-1">Qty {quantity}</p>
-          <p className="text-2xl font-semibold text-[var(--pd-navy)] mt-3">${pricing.total}</p>
+          <p className="text-2xl font-semibold text-[var(--pd-navy)] mt-3">
+            {formatMoney(pricing.amountDue ?? pricing.total)}
+          </p>
           <p className="text-[11px] text-[var(--pd-muted)] mt-1 leading-relaxed">
             ${pricing.subtotal} product · ${pricing.shipping} {SHIPPING_LABEL}
             {pricing.designFee > 0 ? ` · $${pricing.designFee} CAD` : ""}
+            {pricing.taxCents ? ` · ${formatMoney(pricing.taxCents / 100)} tax` : ""}
           </p>
         </div>
       )}

@@ -5,6 +5,7 @@ export function buildClinicalNotes(input: {
   patientChart: string;
   nextVisit: string;
   shadeNote: string;
+  baseShade: string;
   notes: string;
 }): string {
   const lines = [
@@ -12,6 +13,7 @@ export function buildClinicalNotes(input: {
     input.patientChart.trim() ? `Chart: ${input.patientChart.trim()}` : "",
     input.nextVisit ? `Next visit: ${input.nextVisit}` : "",
     input.shadeNote.trim() ? `Shade note: ${input.shadeNote.trim()}` : "",
+    input.baseShade.trim() ? `Denture base: ${input.baseShade.trim()}` : "",
   ].filter(Boolean);
   const body = input.notes.trim();
   if (lines.length === 0) return body;
@@ -25,7 +27,7 @@ export function isMissingClinicalColumn(error: { message?: string; code?: string
   return (
     error.code === "42703" ||
     error.code === "PGRST204" ||
-    ["patient_name", "patient_chart", "requested_delivery", "shade_note"].some((column) =>
+    ["patient_name", "patient_chart", "requested_delivery", "shade_note", "base_shade"].some((column) =>
       message.includes(column)
     )
   );

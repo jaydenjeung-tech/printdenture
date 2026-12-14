@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { PolicyLayout, PolicySection, POLICY_EMAIL } from "@/components/marketing/policy-layout";
 import { LAB_PARTNER } from "@/lib/marketing/copy";
+import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
+import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
 
 export const metadata: Metadata = {
   title: "Terms of service — PrintDenture",
@@ -29,9 +31,12 @@ export default function TermsPage() {
       <PolicySection title="What you are buying">
         <p>
           A lab case includes the service shown at checkout. A printed full denture includes the
-          printed try-in. A later design change adds a design fee. A design-only order does not
-          include fabrication or a try-in. Capture devices are sold separately from lab cases,
-          except the JB Tray and POP Bow included with a new practice’s first case.
+          design, one design revision, and the printed try-in. If the try-in still needs a change,
+          the printed case ships back and out again: ${DESIGN_REVISION_PRICE} for the revision and
+          ${SHIPPING_FLAT_RATE} one-way shipping. A design-only order includes the first design
+          and one revision through the try-in. Fabrication is not included. Capture devices are sold
+          separately from lab cases, except the JB Tray and POP Bow included with a new practice’s
+          first case.
         </p>
         <p>
           {LAB_PARTNER.name} designs and manufactures the appliance. PrintDenture runs the portal,

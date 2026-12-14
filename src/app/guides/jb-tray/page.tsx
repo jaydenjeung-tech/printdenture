@@ -4,9 +4,9 @@ import { GuideBreadcrumb } from "@/components/marketing/guide-ui";
 import JbTrayGuideContent from "@/components/jb-tray-guide-content";
 
 export const metadata: Metadata = {
-  title: "JB Tray Clinical Guide & Videos | PrintDenture",
+  title: "JB Tray Clinical Guide | PrintDenture",
   description:
-    "Complete JB Tray (Just Border) chairside guide — features, tray structure, maxillary and mandibular steps, and instructional videos.",
+    "JB Tray (Just Border) chairside reference — features, tray structure, and maxillary and mandibular steps.",
 };
 
 export default function JbTrayGuidePage() {

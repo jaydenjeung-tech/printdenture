@@ -1,8 +1,8 @@
 import type { SiteId } from "@/lib/products/site-catalog";
-import { ARCH_PRICING_BY_CATEGORY } from "@/lib/products/arch-pricing";
+import { ARCH_PRICING_BY_CATEGORY, ARCH_PRICING_BY_PRODUCT_NAME, FLIPPER_MAX_TEETH, FLIPPER_PRICE } from "@/lib/products/arch-pricing";
 import { RETIRED_EQUIPMENT_PRODUCT_NAMES, CHAIRSIDE_EQUIPMENT_PRICES } from "@/lib/products/chairside-equipment";
 import { SHARED_GUARD_SEEDS } from "@/lib/products/guard-seeds";
-import { DENTURE_DESIGN_NAME, DENTURE_DESIGN_PRICE_PER_ARCH } from "@/lib/products/denture-design";
+import { DENTURE_DESIGN_NAME, DENTURE_DESIGN_PRICE_PER_ARCH, DENTURE_DESIGN_SUMMARY } from "@/lib/products/denture-design";
 
 export type ProductSeed = {
   category: string;
@@ -38,7 +38,7 @@ export const PRINTDENTURE_PRODUCT_SEEDS: ProductSeed[] = [
     category: "partial",
     name: "Flexible Partial Denture",
     description: "Printed flexible partial. Choose the arch and the teeth to replace. Price follows the arch.",
-    price: 399,
+    price: ARCH_PRICING_BY_PRODUCT_NAME["Flexible Partial Denture"].upper,
     turnaround: "7–10 business days",
     accent: "#1D9E75",
     fields: ["shade", "arch", "toothNumber"],
@@ -49,8 +49,8 @@ export const PRINTDENTURE_PRODUCT_SEEDS: ProductSeed[] = [
   {
     category: "partial",
     name: "Temporary Flipper",
-    description: "Printed temporary flipper for interim esthetics. $129 for up to 3 teeth.",
-    price: 129,
+    description: `Printed temporary flipper for interim esthetics. $${FLIPPER_PRICE} for up to ${FLIPPER_MAX_TEETH} teeth.`,
+    price: FLIPPER_PRICE,
     turnaround: "3–5 business days",
     accent: "#1D9E75",
     fields: ["shade", "toothNumber"],
@@ -62,7 +62,7 @@ export const PRINTDENTURE_PRODUCT_SEEDS: ProductSeed[] = [
   {
     category: "design",
     name: DENTURE_DESIGN_NAME,
-    description: `Full denture design only. $${DENTURE_DESIGN_PRICE_PER_ARCH} per arch. Fabrication and try-in are not included.`,
+    description: DENTURE_DESIGN_SUMMARY,
     price: DENTURE_DESIGN_PRICE_PER_ARCH,
     turnaround: "3–5 business days",
     accent: "#0F6E56",
@@ -132,10 +132,17 @@ export const RETIRED_DENTURE_PRODUCT_NAMES: readonly string[] = [
   "Hard Reline",
   "Soft Reline",
   "Denture Repair",
+  "Soft Night Guard",
+  "Hard Night Guard",
+  "Dual-Laminate Night Guard",
+  "Dual Laminate Night Guard",
   ...RETIRED_EQUIPMENT_PRODUCT_NAMES,
 ];
 
 const SEED_BY_NAME = new Map(PRINTDENTURE_PRODUCT_SEEDS.map((s) => [s.name, s]));
+const SEED_NAME_ALIASES: Record<string, string> = {
+  "Printed Full Denture": "Complete Denture — JB Tray",
+};
 
 export function dentureSeedsToInsert<T extends { name: string }>(existing: T[]): ProductSeed[] {
   const seenNames = new Set(existing.map((p) => p.name));
@@ -158,7 +165,7 @@ export function dentureSeedUpdates(
   existing: { id: string; name: string }[]
 ): { id: string; seed: ProductSeed }[] {
   return existing.flatMap((product) => {
-    const seed = SEED_BY_NAME.get(product.name);
+    const seed = SEED_BY_NAME.get(SEED_NAME_ALIASES[product.name] ?? product.name);
     if (!seed) return [];
     return [{ id: product.id, seed }];
   });

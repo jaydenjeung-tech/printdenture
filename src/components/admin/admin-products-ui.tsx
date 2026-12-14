@@ -72,9 +72,8 @@ export function AdminProductsHeader({
           Products
         </h1>
         <p className="text-[14px] text-[var(--pd-slate)] mt-2 max-w-2xl leading-relaxed">
-          Shared catalog for PrintCrown and PrintDenture. Use{" "}
-          <strong className="font-medium text-[var(--pd-navy)]">Visible on</strong> to control which
-          storefront shows each product.
+          Products the storefront actually sells. PrintDenture night guards are one printed
+        guard — soft, hard, or Thermo-flex — not separate EVA, acrylic, or dual-laminate SKUs.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -109,10 +108,10 @@ export function AdminProductsLegend() {
         PrintCrown — crown, implant
       </span>
       <span className="px-2.5 py-1 border border-[#9FE1CB] bg-[#E1F5EE] text-[var(--pd-teal-dark)]">
-        PrintDenture — denture, reline
+        PrintDenture — denture, partial, design, equipment
       </span>
       <span className="px-2.5 py-1 border border-amber-200 bg-amber-50 text-amber-800">
-        Both sites — guards
+        Both sites — printed night guard
       </span>
     </div>
   );

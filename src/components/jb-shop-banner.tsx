@@ -28,17 +28,16 @@ export function JbShopBanner({ productCategory }: Props) {
 
   return (
     <div className="mb-6 border border-amber-200 bg-amber-50 p-4 sm:p-5">
-      <p className="text-[14px] font-semibold text-amber-950">New to {notice.equipmentLabel}?</p>
+      <p className="text-[14px] font-semibold text-amber-950">The JB Tray is not marked in this practice yet</p>
       <p className="text-[14px] text-amber-900/90 mt-1 leading-relaxed">
-        Order a {notice.equipmentLabel} kit from PrintDenture, mark it received on your dashboard when it arrives,
-        then capture records and upload scans here.
+        You can keep filling this draft. Payment opens after the tray is confirmed on the dashboard, or order one from the shop.
       </p>
       <div className="mt-4 flex flex-col sm:flex-row gap-2">
         <Link href={shopHref} className={ORDER_BTN_PRIMARY}>
-          Open Shop — order {notice.equipmentLabel} kit
+          Open the shop
         </Link>
         <Link href="/dashboard" className={`${ORDER_BTN_BACK} h-10`}>
-          Mark kit received
+          I already have it
         </Link>
       </div>
     </div>

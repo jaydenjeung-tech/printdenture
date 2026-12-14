@@ -9,6 +9,7 @@ import { SHARED_GUARD_NAMES } from "@/lib/products/guard-seeds";
 
 const GUARD_CATEGORY_BY_NAME: Record<string, "nightguard" | "sportsguard"> = {
   "Night Guard": "nightguard",
+  "Printed Night Guard": "nightguard",
   "Sports Guard": "sportsguard",
 };
 

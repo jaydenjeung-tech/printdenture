@@ -8,6 +8,8 @@ import {
   type CaseFileKind,
 } from "@/lib/products/case-files";
 import { TRY_IN_REVISION_NOTE } from "@/lib/products/complete-denture-records";
+import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
+import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
 
 export type ChecklistItemTier = "required" | "recommended";
 
@@ -62,7 +64,7 @@ const TRYIN_SKIP_BASE: RecordChecklistItem[] = [
   },
   {
     id: "tryin_skip_ack",
-    label: "I understand a design change after the printed try-in adds a design fee",
+    label: `I understand one design revision is included through the try-in. Another revision is $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping`,
     detail: TRY_IN_REVISION_NOTE,
     tier: "required",
     satisfier: { type: "acknowledgment" },

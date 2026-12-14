@@ -1,13 +1,16 @@
+import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
+import { IMPRESSION_TRAINING_PATH } from "@/lib/guides/impression-training";
 import { MarketingShell, PageHero } from "@/components/marketing/marketing-shell";
 import { VisitProtocolsComparison } from "@/components/marketing/visit-protocols";
 import { WORKFLOW_STEPS } from "@/lib/marketing/copy";
 import { CtaLink } from "@/components/marketing/primitives";
 import Image from "next/image";
+import Link from "next/link";
 
 export const metadata = {
   title: "How it works — PrintDenture",
   description:
-    "Take records, then check a printed try-in. If nothing needs to change, the case ends on that second visit. A design change adds a design fee and a third visit.",
+    `Take records, then check a printed try-in. Design changes from the try-in are included. If that revised design needs another change, the additional revision is $${DESIGN_REVISION_PRICE}.`,
 };
 
 export default function HowItWorksPage() {
@@ -16,7 +19,7 @@ export default function HowItWorksPage() {
       <PageHero
         eyebrow="Workflow"
         title="The try-in can be the last visit."
-        lead="If nothing needs to change, the case ends on visit 2. If it does, the lab revises the denture, a design fee is added, and the patient comes back for the final."
+        lead={`Design changes from the try-in are included. If that revised design needs another change, the additional revision is $${DESIGN_REVISION_PRICE}.`}
         showLabPartner={false}
       />
 
@@ -33,6 +36,24 @@ export default function HowItWorksPage() {
                 </h2>
                 <p className="text-[13px] text-[var(--pd-muted)] mb-4">{step.subtitle}</p>
                 <p className="text-[15px] leading-relaxed text-[var(--pd-slate)]">{step.description}</p>
+                {step.step === "01" && (
+                  <Link
+                    href={IMPRESSION_TRAINING_PATH}
+                    className="mt-5 flex items-center justify-between gap-3 border-2 border-[var(--pd-teal-dark)] bg-[var(--pd-teal)]/10 px-4 py-3 text-left transition-colors hover:bg-[var(--pd-teal)]/20"
+                  >
+                    <span>
+                      <span className="block text-[14px] font-semibold text-[var(--pd-navy)]">
+                        Watch the training
+                      </span>
+                      <span className="mt-0.5 block text-[13px] leading-snug text-[var(--pd-slate)]">
+                        Impression 101 and the clinical cases, one step at a time.
+                      </span>
+                    </span>
+                    <span className="text-[18px] text-[var(--pd-teal-dark)]" aria-hidden>
+                      →
+                    </span>
+                  </Link>
+                )}
               </li>
             ))}
           </ol>

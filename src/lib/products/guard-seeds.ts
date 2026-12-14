@@ -17,9 +17,8 @@ export type GuardProductSeed = {
 export const SHARED_GUARD_SEEDS: GuardProductSeed[] = [
   {
     category: "nightguard",
-    name: "Night Guard",
-    description:
-      "Printed night guard for bruxism — soft, hard, or Thermo-flex. $89 per arch.",
+    name: "Printed Night Guard",
+    description: "Printed night guard for bruxism. Choose soft, hard, or Thermo-flex.",
     price: 89,
     turnaround: "5–7 business days",
     accent: "#D97706",

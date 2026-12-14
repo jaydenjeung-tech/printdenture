@@ -15,6 +15,7 @@ type Order = {
   total_price: number;
   status: string;
   shade: string | null;
+  base_shade?: string | null;
   tooth_number: string | null;
   tooth_numbers: number[] | null;
   notes: string | null;
@@ -243,8 +244,14 @@ function WorkOrdersContent() {
                     </tr>
                     {(order.shade || rx?.shade) && (
                       <tr className="border-b border-gray-100">
-                        <td className="px-3 py-2 font-medium text-gray-500">Shade</td>
+                        <td className="px-3 py-2 font-medium text-gray-500">Teeth</td>
                         <td className="px-3 py-2 font-bold">{order.shade || rx?.shade}</td>
+                      </tr>
+                    )}
+                    {order.base_shade && (
+                      <tr className="border-b border-gray-100">
+                        <td className="px-3 py-2 font-medium text-gray-500">Denture base</td>
+                        <td className="px-3 py-2 font-bold">{order.base_shade}</td>
                       </tr>
                     )}
                     {rx?.margin_type && (

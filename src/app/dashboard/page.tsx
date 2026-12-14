@@ -18,6 +18,7 @@ import {
   DashboardLoadingState,
   DashboardOrderCard,
   DashboardPracticeCard,
+  practicePatientName,
   DashboardProfileModal,
   DashboardStatGrid,
   STATUS_STEPS,
@@ -66,7 +67,28 @@ function DashboardContent() {
       ]);
       if (profileData) setProfile(profileData);
       setNeedsPracticeProfile(!isPracticeProfileComplete(profileData));
-      setOrders(await scopeOrdersForSite(supabase, ordersData ?? []));
+      const scoped = await scopeOrdersForSite(supabase, ordersData ?? []);
+      const ids = scoped.map((order) => order.id);
+      const { data: tryInNotes } = ids.length
+        ? await supabase
+            .from("order_messages")
+            .select("order_id, message, created_at")
+            .in("order_id", ids)
+            .eq("is_internal", false)
+            .order("created_at", { ascending: false })
+        : { data: [] };
+      const decided = new Map<string, "accepted" | "change">();
+      for (const note of tryInNotes ?? []) {
+        if (decided.has(note.order_id)) continue;
+        if (note.message.startsWith("Try-in accepted")) decided.set(note.order_id, "accepted");
+        else if (note.message.startsWith("Try-in needs a design change")) decided.set(note.order_id, "change");
+      }
+      setOrders(
+        scoped.map((order) => ({
+          ...order,
+          try_in_decision: order.try_in_decision ?? decided.get(order.id) ?? null,
+        })),
+      );
       setLoading(false);
     }
     void load();
@@ -74,6 +96,10 @@ function DashboardContent() {
 
   function handleReorder(order: DashboardOrder) {
     router.push(`/order?reorder=${order.id}`);
+  }
+
+  function handleTryIn(orderId: string, decision: "accepted" | "change") {
+    setOrders((prev) => prev.map((order) => (order.id === orderId ? { ...order, try_in_decision: decision } : order)));
   }
 
   function handlePracticeProfileComplete(updated: CompleteProfile) {
@@ -102,8 +128,10 @@ function DashboardContent() {
         const q = searchQuery.toLowerCase();
         const caseNum = formatCaseNumber(o.case_number) ?? "";
         const teeth = o.tooth_numbers?.map((n) => `#${n}`).join(" ") || "";
+        const patient = practicePatientName(o).toLowerCase();
         if (
           !caseNum.includes(q) &&
+          !patient.includes(q) &&
           !o.id.toLowerCase().includes(q) &&
           !o.product_name.toLowerCase().includes(q) &&
           !teeth.includes(q) &&
@@ -188,7 +216,7 @@ function DashboardContent() {
         )}
 
         {orders.length === 0 ? (
-          <DashboardEmptyState />
+          <DashboardEmptyState kitReady={profile?.jb_tray_status === "have" && !!profile?.jb_tray_trained} />
         ) : filteredOrders.length === 0 ? (
           <div className="text-center py-12 border border-dashed border-[var(--pd-border-strong)] bg-white">
             <p className="text-[14px] text-[var(--pd-slate)]">No cases match your search.</p>
@@ -206,7 +234,7 @@ function DashboardContent() {
         ) : (
           <div className="space-y-3">
             {filteredOrders.map((order) => (
-              <DashboardOrderCard key={order.id} order={order} onReorder={handleReorder} />
+              <DashboardOrderCard key={order.id} order={order} onReorder={handleReorder} onTryIn={handleTryIn} />
             ))}
           </div>
         )}

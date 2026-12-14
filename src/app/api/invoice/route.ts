@@ -4,6 +4,13 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { SHIPPING_FLAT_RATE, SHIPPING_LABEL } from "@/lib/shipping";
 import { CHECKOUT_SITE, formatSiteCaseLabel } from "@/lib/stripe-checkout";
+import {
+  DENTAL_PROSTHETIC_TAX_CODE,
+  SHIPPING_TAX_CODE,
+  ensureTaxCustomer,
+  isCompleteShipTo,
+} from "@/lib/stripe-tax";
+import { salesTaxForAddress } from "@/lib/ca-sales-tax";
 
 const DAYS_UNTIL_DUE = 7;
 
@@ -66,7 +73,7 @@ export async function POST(req: NextRequest) {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("practice_name, first_name, last_name")
+      .select("practice_name, first_name, last_name, address, city, state, zip")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -74,25 +81,25 @@ export async function POST(req: NextRequest) {
       profile?.practice_name ||
       [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||
       undefined;
-
-    const listed = await stripe.customers.list({ email: user.email, limit: 10 });
-    let customer = listed.data.find(
-      (row) => row.metadata?.site === CHECKOUT_SITE && row.metadata?.userId === user.id
-    );
-    if (!customer) {
-      customer = await stripe.customers.create(
-        {
-          email: user.email,
-          name: practiceName,
-          metadata: { site: CHECKOUT_SITE, userId: user.id },
-        },
-        { idempotencyKey: `printdenture-customer-${user.id}` }
-      );
-    }
+    const profileShipTo = {
+      name: practiceName,
+      line1: profile?.address ?? "",
+      city: profile?.city ?? "",
+      state: profile?.state ?? "",
+      postalCode: profile?.zip ?? "",
+    };
+    const shipTo = isCompleteShipTo(profileShipTo) ? profileShipTo : null;
+    const customerId = await ensureTaxCustomer(stripe, {
+      userId: user.id,
+      email: user.email,
+      name: practiceName,
+      shipTo,
+    });
 
     const caseLabel = formatSiteCaseLabel(order.case_number);
     const description = [
-      order.shade ? `Shade: ${order.shade}` : null,
+      order.shade ? `Teeth: ${order.shade}` : null,
+      order.base_shade ? `Base: ${order.base_shade}` : null,
       order.tooth_number ? `Tooth: #${order.tooth_number}` : null,
     ]
       .filter(Boolean)
@@ -100,7 +107,7 @@ export async function POST(req: NextRequest) {
 
     const invoice = await stripe.invoices.create(
       {
-        customer: customer.id,
+        customer: customerId,
         collection_method: "send_invoice",
         days_until_due: DAYS_UNTIL_DUE,
         auto_advance: false,
@@ -114,37 +121,47 @@ export async function POST(req: NextRequest) {
           userId: user.id,
         },
       },
-      { idempotencyKey: `printdenture-invoice-${order.id}` }
+      { idempotencyKey: `printdenture-invoice-tax-${order.id}` }
     );
 
     const productSubtotal = order.unit_price * order.quantity;
     const shipping = SHIPPING_FLAT_RATE;
     const designFee = Math.max(0, order.total_price - productSubtotal - shipping);
 
-    const items: { description: string; amount: number }[] = [
+    const items: { description: string; amount: number; taxCode: string }[] = [
       {
         description: description ? `${order.product_name} — ${description}` : order.product_name,
         amount: Math.round(productSubtotal * 100),
+        taxCode: DENTAL_PROSTHETIC_TAX_CODE,
       },
     ];
     if (designFee > 0) {
-      items.push({ description: "CAD design fee", amount: Math.round(designFee * 100) });
+      items.push({
+        description: "CAD design fee",
+        amount: Math.round(designFee * 100),
+        taxCode: DENTAL_PROSTHETIC_TAX_CODE,
+      });
     }
     items.push({
       description: `Shipping (${SHIPPING_LABEL})`,
       amount: Math.round(shipping * 100),
+      taxCode: SHIPPING_TAX_CODE,
     });
+    const tax = salesTaxForAddress(productSubtotal + designFee, shipTo ?? {});
+    if (tax.cents > 0) {
+      items.push({ description: tax.label, amount: tax.cents, taxCode: "" });
+    }
 
     for (const [index, item] of items.entries()) {
       await stripe.invoiceItems.create(
         {
-          customer: customer.id,
+          customer: customerId,
           invoice: invoice.id,
           currency: "usd",
           amount: item.amount,
           description: item.description,
         },
-        { idempotencyKey: `printdenture-invoice-item-${order.id}-${index}` }
+        { idempotencyKey: `printdenture-invoice-item-tax-${order.id}-${index}` }
       );
     }
 

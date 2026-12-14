@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/guides/jb-fork", destination: "/guides/jb-tray", permanent: true },
       { source: "/guides/jb-fork/:path*", destination: "/guides/jb-tray", permanent: true },
+      { source: "/clinical", destination: "/the-system#inventor", permanent: false },
     ];
   },
 };

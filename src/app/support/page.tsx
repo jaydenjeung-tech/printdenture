@@ -7,7 +7,16 @@ import { createAppClient } from "@/lib/supabase";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { PrintDentureMark } from "@/components/logo";
 import { formatCaseNumberHash } from "@/lib/case-number";
+import { downloadCaseFile } from "@/lib/products/case-files";
 import { insertWithOptionalSite, scopeOrdersForSite, visibleSupportMessages } from "@/lib/orders/site-scope";
+import {
+  embedSupportFiles,
+  readSupportMessage,
+  SUPPORT_ATTACHMENT_ACCEPT,
+  SUPPORT_ATTACHMENT_MAX_FILES,
+  supportAttachmentError,
+  type SupportAttachment,
+} from "@/lib/support-attachments";
 
 type Message = {
   id: string;
@@ -18,6 +27,7 @@ type Message = {
   read_at: string | null;
   created_at: string;
   site?: string | null;
+  attachments?: SupportAttachment[] | null;
 };
 
 type Order = {
@@ -44,7 +54,9 @@ function SupportContent() {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [input, setInput] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void load();
@@ -95,8 +107,30 @@ function SupportContent() {
     setLoading(false);
   }
 
+  function addFiles(picked: FileList | null) {
+    if (!picked?.length) return;
+    const next = [...files];
+    let lastError: string | null = null;
+    for (const file of Array.from(picked)) {
+      if (next.length >= SUPPORT_ATTACHMENT_MAX_FILES) {
+        lastError = `You can attach up to ${SUPPORT_ATTACHMENT_MAX_FILES} files.`;
+        break;
+      }
+      const problem = supportAttachmentError(file);
+      if (problem) {
+        lastError = problem;
+        continue;
+      }
+      next.push(file);
+    }
+    setFiles(next);
+    setSendError(lastError);
+    if (fileRef.current) fileRef.current.value = "";
+  }
+
   async function sendMessage() {
-    if (!input.trim() || sending) return;
+    const text = input.trim();
+    if ((!text && files.length === 0) || sending) return;
     setSending(true);
     setSendError(null);
 
@@ -107,11 +141,29 @@ function SupportContent() {
       return;
     }
 
+    const attachments: SupportAttachment[] = [];
+    for (const file of files) {
+      const ext = file.name.split(".").pop()?.toLowerCase() || "bin";
+      const path = `${user.id}/support/${crypto.randomUUID()}.${ext}`;
+      const { error: uploadError } = await supabase.storage.from("stl-files").upload(path, file, {
+        contentType: file.type || undefined,
+        upsert: false,
+      });
+      if (uploadError) {
+        setSendError(`"${file.name}" was not uploaded. ${uploadError.message}`);
+        setSending(false);
+        return;
+      }
+      attachments.push({ path, fileName: file.name });
+    }
+
+    const visibleText = text || `Attached ${attachments.map((file) => file.fileName).join(", ")}`;
     const { data: newMessage, error } = await insertWithOptionalSite<Message>(supabase, "support_messages", {
       user_id: user.id,
       order_id: attachedOrderId || null,
-      message: input.trim(),
+      message: embedSupportFiles(visibleText, attachments),
       is_admin: false,
+      attachments,
     });
 
     if (error || !newMessage) {
@@ -120,8 +172,9 @@ function SupportContent() {
       return;
     }
 
-    setMessages((prev) => [...prev, newMessage]);
+    setMessages((prev) => [...prev, { ...newMessage, message: visibleText, attachments }]);
     setInput("");
+    setFiles([]);
     setSending(false);
 
     void fetch("/api/support/notify", {
@@ -172,6 +225,7 @@ function SupportContent() {
             ) : (
               messages.map((msg) => {
                 const linked = orders.find((order) => order.id === msg.order_id);
+                const body = readSupportMessage(msg.message, msg.attachments);
                 return (
                   <div key={msg.id} className={`flex ${msg.is_admin ? "justify-start" : "justify-end"}`}>
                     <div className="max-w-[80%]">
@@ -195,7 +249,21 @@ function SupportContent() {
                             Re: {caseLabel(linked)}
                           </p>
                         )}
-                        {msg.message}
+                        {body.text}
+                        {body.files.length > 0 && (
+                          <div className={`mt-2 flex flex-col gap-1 ${msg.is_admin ? "" : "items-end"}`}>
+                            {body.files.map((file) => (
+                              <button
+                                key={file.path}
+                                type="button"
+                                onClick={() => void downloadCaseFile(file.path)}
+                                className={`text-left text-[12px] underline ${msg.is_admin ? "text-[var(--pd-teal-dark)]" : "text-white"}`}
+                              >
+                                {file.fileName}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <p className={`text-[10px] mt-1 text-[var(--pd-muted)] ${msg.is_admin ? "text-left" : "text-right"}`}>
                         {new Date(msg.created_at).toLocaleDateString("en-US", {
@@ -232,7 +300,40 @@ function SupportContent() {
               </select>
             </label>
 
+            {files.length > 0 && (
+              <ul className="flex flex-wrap gap-2">
+                {files.map((file, index) => (
+                  <li key={`${file.name}-${index}`} className="flex items-center gap-2 bg-white border border-[var(--pd-border)] px-2 py-1 text-[12px] text-[var(--pd-navy)]">
+                    <span className="max-w-48 truncate">{file.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => setFiles((current) => current.filter((_, item) => item !== index))}
+                      className="text-[var(--pd-muted)] hover:text-[var(--pd-navy)]"
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
             <div className="flex gap-2">
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                accept={SUPPORT_ATTACHMENT_ACCEPT}
+                className="hidden"
+                onChange={(event) => addFiles(event.target.files)}
+              />
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={sending || files.length >= SUPPORT_ATTACHMENT_MAX_FILES}
+                className="h-10 px-3 self-end border border-[var(--pd-border)] bg-white text-[13px] text-[var(--pd-navy)] hover:border-[var(--pd-teal)] disabled:opacity-40"
+              >
+                Attach
+              </button>
               <textarea
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
@@ -249,7 +350,7 @@ function SupportContent() {
               <button
                 type="button"
                 onClick={() => void sendMessage()}
-                disabled={!input.trim() || sending}
+                disabled={(!input.trim() && files.length === 0) || sending}
                 className="h-10 px-4 self-end bg-[var(--pd-teal)] text-white text-[13px] font-medium hover:bg-[var(--pd-teal-dark)] transition-colors disabled:opacity-40"
               >
                 {sending ? "…" : "Send"}

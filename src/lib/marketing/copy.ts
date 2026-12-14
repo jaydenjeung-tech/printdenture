@@ -1,5 +1,6 @@
 import { IMPRESSION_TRAINING_PATH } from "@/lib/guides/impression-training";
 import { CAPTURE_DEVICES } from "./devices";
+import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
 
 export const SITE_TAGLINE =
   "A clinically-developed capture workflow that cuts denture chair time in half — from capture to finished prosthesis, in one place.";
@@ -36,11 +37,11 @@ export const NAV_LINKS = [
   { label: "Get started", href: "/first-case" },
 ] as const;
 
-/** Deeper pages. Kept off the main menu so the first choice stays small. */
+/** Extra pages on the homepage. Training sits with the workflow, not only in the header. */
 export const LEARN_MORE_LINKS = [
+  { label: "Training", href: IMPRESSION_TRAINING_PATH, detail: "Impression 101 and the clinical cases." },
   { label: "How it works", href: "/how-it-works", detail: "The three steps, written out." },
-  { label: "The tools", href: "/the-system", detail: "JB Tray and POP Bow." },
-  { label: "Clinical notes", href: "/clinical", detail: "Who designed this, and the studies." },
+  { label: "The tools", href: "/the-system", detail: "JB Tray, POP Bow, and who designed them." },
   { label: "Pricing", href: "/pricing", detail: "What a case costs." },
 ] as const;
 
@@ -136,14 +137,14 @@ export const WORKFLOW_STEPS = [
     title: "Printed try-in",
     subtitle: "Visit 2",
     description:
-      "Dental Lab designs the case and sends a printed try-in. The patient verifies fit, occlusion, and esthetics. If nothing needs to change, the case ends on this visit.",
+      "The lab designs the case and sends a printed try-in. The patient checks fit, occlusion, and esthetics. Design changes from this try-in are included. If nothing needs to change, the case ends on this visit.",
   },
   {
     step: "03",
     title: "Definitive delivery",
     subtitle: "Only if the try-in needs a change",
     description:
-      "When the try-in needs a change, Dental Lab revises the denture and a design fee is added. The patient returns for that delivery.",
+      `The patient returns for the revised denture. The design change from the try-in is included. If that revised design needs another change, the additional revision is $${DESIGN_REVISION_PRICE}.`,
   },
 ] as const;
 
@@ -244,7 +245,7 @@ export const VISIT_PROTOCOLS: VisitProtocol[] = [
     name: "JB Tray",
     visits: 2,
     visitsLabel: "2 visits, or 3 if revised",
-    summary: "Try-in on visit 2. If nothing needs to change, the case ends there. A design change adds a design fee and a third visit.",
+    summary: `Try-in on visit 2. Design changes from the try-in are included. If that revised design needs another change, the additional revision is $${DESIGN_REVISION_PRICE}, and the patient returns for a third visit.`,
     device: "JB Tray",
     highlighted: true,
     steps: [
@@ -269,7 +270,7 @@ export const VISIT_PROTOCOLS: VisitProtocol[] = [
       },
       {
         title: "Printed try-in",
-        detail: "Visit 2. The case ends here if nothing needs to change. A final denture is a third visit only if the try-in needs a change.",
+        detail: `Visit 2. The case ends here if nothing needs to change. Design changes from the try-in are included. If the revised design needs another change, that additional revision is $${DESIGN_REVISION_PRICE} and the patient returns for a third visit.`,
         combined: false,
         image: "/images/visit-protocols/step-final-denture.jpg",
         imageAlt: "Finished definitive denture",

@@ -7,6 +7,7 @@ import {
   ORDER_INPUT_CLASS,
 } from "@/components/marketing/order-ui";
 import { DESIGN_DELIVERABLE_ACCEPT } from "@/lib/design-deliverables";
+import { designOrderLines, type DesignOrder } from "@/lib/design-order";
 
 export type PartnerCaseSummary = {
   id: string;
@@ -39,6 +40,7 @@ export type PartnerCaseDetail = {
   createdAt: string;
   status: "sent" | "completed" | null;
   instructions: string | null;
+  designOrder: DesignOrder | null;
   caseFiles: { fileName: string; label: string; url: string }[];
   deliverables: { fileName: string; uploadedAt: string; url: string }[];
 };
@@ -150,6 +152,19 @@ export function PartnerCaseDetailView({
         </div>
         <PartnerStatusBadge status={detail.status} />
       </div>
+
+      {detail.designOrder && (
+        <PartnerInfoCard title="Design work order">
+          <dl className="grid gap-2 sm:grid-cols-2 text-[13px]">
+            {designOrderLines(detail.designOrder).map(([label, value]) => (
+              <div key={label} className={label === "Additional directions" ? "sm:col-span-2" : ""}>
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--pd-muted)]">{label}</dt>
+                <dd className="mt-0.5 whitespace-pre-wrap text-[var(--pd-navy)]">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </PartnerInfoCard>
+      )}
 
       <div className="grid md:grid-cols-2 gap-4">
         <PartnerInfoCard title="Case details">

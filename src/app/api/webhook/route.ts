@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { calculateDueDate } from "@/lib/utils/due-date";
 import { ownsCheckoutSession } from "@/lib/stripe-checkout";
-import { handoffDentureDesignOrder } from "@/lib/orders/ultran-design-handoff";
+import { assignPaidDesignCase } from "@/lib/orders/assign-design-partner";
 
 function getAdminSupabase(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -102,9 +102,9 @@ export async function POST(req: NextRequest) {
         });
         for (const id of orderIds) {
           try {
-            await handoffDentureDesignOrder(supabase, id);
+            await assignPaidDesignCase(supabase, id);
           } catch (err) {
-            console.error("Ultran design handoff failed", id, err);
+            console.error("Design partner assign failed", id, err);
           }
         }
       }
@@ -150,9 +150,9 @@ export async function POST(req: NextRequest) {
         body: JSON.stringify({ orderId: order.id }),
       });
       try {
-        await handoffDentureDesignOrder(supabase, order.id);
+        await assignPaidDesignCase(supabase, order.id);
       } catch (err) {
-        console.error("Ultran design handoff failed", order.id, err);
+        console.error("Design partner assign failed", order.id, err);
       }
     }
   }

@@ -6,14 +6,15 @@ import { Resend } from "resend";
 import { formatCaseNumberLabel } from "@/lib/case-number";
 import { escapeInquiryHtml } from "@/lib/provider-inquiry";
 import { getMessageNotifyRecipients, getResendFrom, resendErrorMessage, sendResendEmail } from "@/lib/resend-mail";
+import { readSupportMessage } from "@/lib/support-attachments";
 
 export async function POST(req: NextRequest) {
   const apiKey = process.env.RESEND_API_KEY;
-  const adminEmail = process.env.ADMIN_EMAIL?.trim();
+  const adminEmail = process.env.ADMIN_EMAIL?.trim() ?? "";
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!apiKey || !adminEmail || !url || !anonKey || !serviceKey) {
+  if (!apiKey || !url || !anonKey || !serviceKey) {
     return NextResponse.json({ error: "Email is not configured" }, { status: 500 });
   }
 
@@ -42,13 +43,24 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const service = createClient(url, serviceKey);
-  const { data: message } = await service
+  const messageQuery = await service
     .from("support_messages")
-    .select("id, user_id, order_id, message, is_admin")
+    .select("id, user_id, order_id, message, is_admin, attachments")
     .eq("id", messageId)
     .eq("user_id", user.id)
     .eq("is_admin", false)
     .single();
+  const message = messageQuery.error?.message?.toLowerCase().includes("attachments")
+    ? (
+        await service
+          .from("support_messages")
+          .select("id, user_id, order_id, message, is_admin")
+          .eq("id", messageId)
+          .eq("user_id", user.id)
+          .eq("is_admin", false)
+          .single()
+      ).data
+    : messageQuery.data;
 
   if (!message) return NextResponse.json({ error: "Message not found" }, { status: 404 });
 
@@ -76,7 +88,24 @@ export async function POST(req: NextRequest) {
     [profile?.first_name, profile?.last_name].filter(Boolean).join(" ") ||
     "A practice";
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  const safeMessage = escapeInquiryHtml(message.message).replace(/\n/g, "<br>");
+  const body = readSupportMessage(
+    message.message,
+    "attachments" in message ? message.attachments : null
+  );
+  const safeMessage = escapeInquiryHtml(body.text).replace(/\n/g, "<br>");
+  const attachments = body.files;
+  const fileLinks = await Promise.all(
+    attachments.map(async (file) => {
+      const { data } = await service.storage.from("stl-files").createSignedUrl(file.path, 60 * 60 * 24 * 7);
+      const name = escapeInquiryHtml(file.fileName);
+      return data?.signedUrl
+        ? `<li style="margin: 0 0 6px;"><a href="${data.signedUrl}" style="color: #0F6E56;">${name}</a></li>`
+        : `<li style="margin: 0 0 6px;">${name}</li>`;
+    })
+  );
+  const filesHtml = fileLinks.length
+    ? `<p style="margin: 16px 0 8px; color: #6B6B6B; font-size: 12px;">Attached files</p><ul style="margin: 0 0 16px; padding-left: 18px; color: #1A1A1A; font-size: 14px;">${fileLinks.join("")}</ul>`
+    : "";
   const resend = new Resend(apiKey);
 
   const sent = await sendResendEmail(resend, {
@@ -96,6 +125,7 @@ export async function POST(req: NextRequest) {
             <p style="margin: 0 0 12px; color: #9B9B9B; font-size: 12px;">${escapeInquiryHtml(caseLine)}</p>
             <p style="margin: 0; color: #1A1A1A; font-size: 14px; line-height: 1.5;">${safeMessage}</p>
           </div>
+          ${filesHtml}
           <a href="${appUrl}/admin/support"
             style="display: inline-block; background: #0D1B2A; color: white; padding: 10px 20px; text-decoration: none; font-size: 14px; font-weight: 500;">
             Open support inbox

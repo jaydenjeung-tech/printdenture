@@ -27,6 +27,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
     label: "Lab workflow",
     items: [
       { label: "Lab queue", href: "/lab", description: "Print work orders & ship" },
+      { label: "Design", href: "/admin/design", description: "Design work orders & partner status" },
       { label: "Barcode scan", href: "/lab/scan", description: "Advance cases on the floor" },
       { label: "Partner portal", href: "/partner", description: "JD design outsource" },
     ],

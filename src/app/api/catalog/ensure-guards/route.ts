@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { ensureSharedGuardProducts } from "@/lib/products/sync-denture-catalog";
+import { alignPrintedNightGuard, ensureSharedGuardProducts } from "@/lib/products/sync-denture-catalog";
 
 function getAdminSupabase(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -9,10 +9,12 @@ function getAdminSupabase(): SupabaseClient {
   return createClient(url, key);
 }
 
-/** Restore shared Night Guard & Sports Guard rows if an admin deleted them. */
+/** Restore Printed Night Guard and Sports Guard rows if an admin deleted them. */
 export async function POST() {
   try {
-    const inserted = await ensureSharedGuardProducts(getAdminSupabase());
+    const supabase = getAdminSupabase();
+    await alignPrintedNightGuard(supabase);
+    const inserted = await ensureSharedGuardProducts(supabase);
     return NextResponse.json({ inserted });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Guard restore failed";

@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { CURRENT_SITE } from "@/lib/products/site-catalog";
-import { ensureSharedGuardProducts, syncPrintDentureCatalog } from "@/lib/products/sync-denture-catalog";
+import {
+  alignPrintedNightGuard,
+  ensureSharedGuardProducts,
+  syncPrintDentureCatalog,
+} from "@/lib/products/sync-denture-catalog";
 
 function getAdminSupabase(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -14,6 +18,7 @@ function getAdminSupabase(): SupabaseClient {
 export async function POST() {
   try {
     const supabase = getAdminSupabase();
+    await alignPrintedNightGuard(supabase);
     const guardsInserted = await ensureSharedGuardProducts(supabase);
 
     if (CURRENT_SITE !== "printdenture") {

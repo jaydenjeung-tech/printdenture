@@ -96,42 +96,22 @@ export function RecordUploadChecklistPanel({
   context,
   onAcknowledgmentChange,
 }: Props) {
-  const requiredItems = checklist.items.filter((item) => item.tier === "required");
+  const acknowledgments = checklist.items.filter(
+    (item) => item.tier === "required" && item.satisfier.type === "acknowledgment"
+  );
   const recommendedItems = checklist.items.filter((item) => item.tier === "recommended");
-  const requiredDone = requiredItems.filter((item) =>
-    isChecklistItemSatisfied(item, context)
-  ).length;
-  const recommendedDone = recommendedItems.filter((item) =>
-    isChecklistItemSatisfied(item, context)
-  ).length;
+
+  if (acknowledgments.length === 0 && recommendedItems.length === 0) return null;
 
   return (
-    <div className="mb-6 rounded-xl border border-[#9FE1CB] bg-[#E1F5EE]/30 p-4 sm:p-5">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
+    <div className="mb-6 border border-[#9FE1CB] bg-[#E1F5EE]/30 p-4 sm:p-5">
+      {acknowledgments.length > 0 && (
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0F6E56]">
-            Try-in–skip records
-          </p>
-          <h3 className="text-sm font-semibold text-[#085041] mt-1">{checklist.title}</h3>
-        </div>
-        <p className="text-xs text-[#0F6E56] shrink-0">
-          Required {requiredDone}/{requiredItems.length}
-          {recommendedItems.length > 0 && ` · Recommended ${recommendedDone}/${recommendedItems.length}`}
-        </p>
-      </div>
-
-      <p className="text-sm text-[#0F6E56] leading-relaxed mb-2">{checklist.intro}</p>
-      {checklist.jbNote && (
-        <p className="text-xs text-[#085041] mb-4 leading-relaxed">{checklist.jbNote}</p>
-      )}
-
-      {requiredItems.length > 0 && (
-        <div className="mb-4">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#085041] mb-2">
-            Required to submit
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0F6E56] mb-2">
+            Confirm this
           </p>
           <ul className="space-y-2">
-            {requiredItems.map((item) => (
+            {acknowledgments.map((item) => (
               <li key={item.id}>
                 <ChecklistItemRow
                   item={item}
@@ -145,11 +125,11 @@ export function RecordUploadChecklistPanel({
       )}
 
       {recommendedItems.length > 0 && (
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#6B6B6B] mb-2">
-            Recommended — helps the setup
-          </p>
-          <ul className="space-y-2">
+        <details className={acknowledgments.length > 0 ? "mt-4" : ""}>
+          <summary className="text-[13px] font-medium text-[#085041] cursor-pointer">
+            Optional details that help the lab
+          </summary>
+          <ul className="space-y-2 mt-3">
             {recommendedItems.map((item) => (
               <li key={item.id}>
                 <ChecklistItemRow
@@ -160,7 +140,7 @@ export function RecordUploadChecklistPanel({
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
     </div>
   );

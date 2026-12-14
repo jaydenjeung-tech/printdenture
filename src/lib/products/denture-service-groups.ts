@@ -4,6 +4,7 @@
  */
 
 import { COMPLETE_DENTURE_INTRO } from "@/lib/products/complete-denture-records";
+import { DENTURE_DESIGN_SUMMARY } from "@/lib/products/denture-design";
 
 export type DentureServiceGroupId =
   | "complete"
@@ -48,7 +49,7 @@ export const DENTURE_SERVICE_GROUPS: readonly DentureServiceGroup[] = [
     id: "design",
     label: "Design",
     shortLabel: "Design",
-    description: "Full denture design only, $45 per arch. Fabrication and try-in are not included.",
+    description: DENTURE_DESIGN_SUMMARY,
     categories: ["design"],
   },
 ] as const;

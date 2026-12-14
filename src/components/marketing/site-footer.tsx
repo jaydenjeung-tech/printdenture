@@ -32,7 +32,7 @@ export default function SiteFooter({ labName }: { labName?: string }) {
                   </Link>
                 </li>
               ))}
-              {LEARN_MORE_LINKS.filter((link) => link.href !== "/how-it-works" && link.href !== "/pricing").map((link) => (
+              {LEARN_MORE_LINKS.filter((link) => !NAV_LINKS.some((nav) => nav.href === link.href)).map((link) => (
                 <li key={link.href}>
                   <Link href={link.href} className="hover:text-white transition-colors">
                     {link.label}
@@ -58,7 +58,7 @@ export default function SiteFooter({ labName }: { labName?: string }) {
                 </Link>
               </li>
               <li>
-                <Link href="/portal" className="hover:text-white transition-colors">
+                <Link href="/dashboard" className="hover:text-white transition-colors">
                   Provider portal
                 </Link>
               </li>

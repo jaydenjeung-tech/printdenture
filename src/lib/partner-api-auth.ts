@@ -72,6 +72,7 @@ export async function requirePartnerOrderAccess(
         design_outsource_partner_id: string | null;
         design_outsource_notes: string | null;
         design_deliverables: unknown;
+        design_order?: unknown;
         created_at: string;
       };
     })
