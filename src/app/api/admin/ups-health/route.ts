@@ -17,6 +17,13 @@ export async function GET() {
     UPS_CLIENT_SECRET: !!process.env.UPS_CLIENT_SECRET,
     UPS_ACCOUNT_NUMBER: !!process.env.UPS_ACCOUNT_NUMBER,
   };
+  // Lengths and stray whitespace help spot a bad paste without exposing values.
+  const shape = Object.fromEntries(
+    (["UPS_CLIENT_ID", "UPS_CLIENT_SECRET", "UPS_ACCOUNT_NUMBER"] as const).map((name) => {
+      const raw = process.env[name] ?? "";
+      return [name, { length: raw.trim().length, hadWhitespace: raw !== raw.trim() || /\s/.test(raw.trim()) }];
+    })
+  );
 
   let token: { ok: boolean; error?: string };
   try {
@@ -27,5 +34,5 @@ export async function GET() {
   }
 
   const ready = Object.values(configured).every(Boolean) && token.ok;
-  return NextResponse.json({ ready, configured, token });
+  return NextResponse.json({ ready, configured, shape, token });
 }

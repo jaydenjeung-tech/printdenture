@@ -6,8 +6,8 @@ export async function getUPSToken(force = false): Promise<string> {
     return cachedToken.value;
   }
 
-  const clientId = process.env.UPS_CLIENT_ID;
-  const clientSecret = process.env.UPS_CLIENT_SECRET;
+  const clientId = process.env.UPS_CLIENT_ID?.trim();
+  const clientSecret = process.env.UPS_CLIENT_SECRET?.trim();
   if (!clientId || !clientSecret) {
     throw new Error("UPS is not configured");
   }
