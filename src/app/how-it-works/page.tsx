@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo/site";
 import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
 import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
 import { IMPRESSION_TRAINING_PATH } from "@/lib/guides/impression-training";
@@ -8,12 +9,12 @@ import { CtaLink } from "@/components/marketing/primitives";
 import Image from "next/image";
 import Link from "next/link";
 
-export const metadata = {
-  title: "How it works — PrintDenture",
+export const metadata = pageMetadata({
+  title: "How 2-Visit Printed Dentures Work: Records, Try-in, Delivery — PrintDenture",
   description:
-    `Take records, approve the design, then check a printed try-in. Design changes before printing are included. If the try-in needs a change, we redesign and reprint for $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping, and that delivery becomes a third visit.`,
-  alternates: { canonical: "/how-it-works" },
-};
+    `Visit 1: final impression and bite in one JB Tray sitting. Visit 2: printed try-in, the last visit if nothing changes. Design changes before printing are included; a post-try-in redesign is $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} shipping.`,
+  path: "/how-it-works",
+});
 
 export default function HowItWorksPage() {
   return (

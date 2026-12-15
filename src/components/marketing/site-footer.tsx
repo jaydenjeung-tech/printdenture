@@ -2,13 +2,14 @@ import Link from "next/link";
 import PrintDentureLogo from "@/components/logo";
 import { NAV_LINKS, LEARN_MORE_LINKS, LAB_PARTNER } from "@/lib/marketing/copy";
 import { LabPartnerLink } from "@/components/marketing/lab-partner";
+import { LANDING_PAGES } from "@/lib/seo/landing-pages";
 
 export default function SiteFooter({ labName }: { labName?: string }) {
   const partnerName = labName ?? LAB_PARTNER.name;
   return (
     <footer className="bg-[var(--pd-navy)] text-white border-t border-white/10">
       <div className="max-w-7xl mx-auto px-6 lg:px-10 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
           <div>
             <PrintDentureLogo variant="dark" size="md" />
             <p className="text-[12px] font-medium text-[#8BB3C8] mt-3">
@@ -36,6 +37,21 @@ export default function SiteFooter({ labName }: { labName?: string }) {
                 <li key={link.href}>
                   <Link href={link.href} className="hover:text-white transition-colors">
                     {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A7D94] mb-4">
+              Dentures
+            </p>
+            <ul className="space-y-2.5 text-[13px] text-[#8BB3C8]">
+              {LANDING_PAGES.map((page) => (
+                <li key={page.path}>
+                  <Link href={page.path} className="hover:text-white transition-colors">
+                    {page.navLabel}
                   </Link>
                 </li>
               ))}

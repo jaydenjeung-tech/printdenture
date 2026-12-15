@@ -1,15 +1,16 @@
+import { pageMetadata } from "@/lib/seo/site";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import ImpressionTrainingContent from "@/components/impression-training-content";
 import { GuideBreadcrumb } from "@/components/marketing/guide-ui";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 
-export const metadata: Metadata = {
-  title: "JB Tray Impression 101 | PrintDenture",
+export const metadata: Metadata = pageMetadata({
+  title: "JB Tray Impression 101: Denture Impression Training Videos — PrintDenture",
   description:
-    "Choose a JB Tray video, then follow each lesson: watch the clip, answer one question, and take the final check.",
-  alternates: { canonical: "/guides/jb-tray/training" },
-};
+    "Free JB Tray training for dentists: watch each clip, answer one question, and take the final check. Covers the one-visit final impression and bite for complete dentures.",
+  path: "/guides/jb-tray/training",
+});
 
 export default function ImpressionTrainingPage() {
   return (

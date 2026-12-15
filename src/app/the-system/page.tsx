@@ -1,15 +1,16 @@
+import { pageMetadata } from "@/lib/seo/site";
 import { MarketingShell, PageHero } from "@/components/marketing/marketing-shell";
 import { DeviceDetailSections, ProtocolChooserNote } from "@/components/marketing/device-sections";
 import { GuideImageFrame } from "@/components/marketing/guide-image";
 import { CtaLink, SectionEyebrow } from "@/components/marketing/primitives";
 import { HUH_JUNGBO_PROFILE } from "@/lib/marketing/copy";
 
-export const metadata = {
-  title: "The system — PrintDenture",
+export const metadata = pageMetadata({
+  title: "JB Tray & POP Bow: One-Visit Denture Impression and Bite Records — PrintDenture",
   description:
-    "JB Tray and POP Bow, developed by Prof. Huh Jung-bo for single-appointment denture records.",
-  alternates: { canonical: "/the-system" },
-};
+    "JB Tray records the final denture impression and jaw relation in one sitting, no wax rim; POP Bow records the occlusal plane. Developed by Prof. Huh Jung-bo, Pusan National University.",
+  path: "/the-system",
+});
 
 export default function TheSystemPage() {
   return (

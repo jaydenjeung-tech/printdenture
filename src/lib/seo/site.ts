@@ -25,6 +25,9 @@ export const PUBLIC_ROUTES: { path: string; priority: number; changeFrequency: "
   { path: "/first-case", priority: 0.9, changeFrequency: "monthly" },
   { path: "/how-it-works", priority: 0.8, changeFrequency: "monthly" },
   { path: "/the-system", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/two-visit-dentures", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/3d-printed-dentures", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/digital-dentures-without-scanner", priority: 0.8, changeFrequency: "monthly" },
   { path: "/guides/jb-tray", priority: 0.7, changeFrequency: "monthly" },
   { path: "/guides/jb-tray/training", priority: 0.7, changeFrequency: "monthly" },
   { path: "/shop", priority: 0.6, changeFrequency: "monthly" },
@@ -125,4 +128,52 @@ export function labProductsJsonLd() {
 /** Serialize for a <script type="application/ld+json"> tag without allowing markup injection. */
 export function jsonLdString(data: unknown) {
   return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+/**
+ * Page metadata with its own canonical, Open Graph, and Twitter fields.
+ * A page that sets openGraph replaces the root one entirely, so the shared fields are repeated here.
+ */
+export function pageMetadata({ title, description, path }: { title: string; description: string; path: string }) {
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website" as const,
+      siteName: SITE_NAME,
+      locale: "en_US",
+      url: path,
+      title,
+      description,
+      // Setting openGraph here drops the root opengraph-image, so point back to it.
+      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_NAME}: printed full dentures in 2 visits` }],
+    },
+    twitter: { card: "summary_large_image" as const, title, description, images: ["/twitter-image"] },
+  };
+}
+
+export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: item.name,
+      item: `${SITE_URL}${item.path === "/" ? "" : item.path}`,
+    })),
+  };
+}
+
+export function faqJsonLd(faqs: { question: string; answer: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.question,
+      acceptedAnswer: { "@type": "Answer", text: f.answer },
+    })),
+  };
 }
