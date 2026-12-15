@@ -38,7 +38,11 @@ import {
 import { ORDER_FLOW_CATEGORIES } from "@/lib/products/site-catalog";
 import { resolveOrderProductSelection } from "@/lib/products/order-product-link";
 import { isJbForkOffering } from "@/lib/products/public-catalog";
-import { isPrintableLabProduct, presentPrintableLabProduct } from "@/lib/products/printable-lab";
+import {
+  catalogNeedsStorefrontAlignment,
+  isPrintableLabProduct,
+  presentPrintableLabProduct,
+} from "@/lib/products/printable-lab";
 import { JbShopBanner } from "@/components/jb-shop-banner";
 import { CaseFileUploadSection } from "@/components/case-file-upload";
 import { RecordUploadChecklistPanel } from "@/components/record-upload-checklist";
@@ -78,7 +82,6 @@ import {
 import {
   ARCH_OPTIONS,
   FLIPPER_MAX_TEETH,
-  FLIPPER_PRICE,
   formatArchLabel,
   formatOrderProductName,
   formatProductPriceHint,
@@ -939,7 +942,7 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
           <label className="block text-sm font-medium text-[var(--pd-navy)] mb-3">Tooth chart *</label>
           <p className="text-sm text-[var(--pd-slate)] mb-3">
             {isFlipper
-              ? `Tap up to ${FLIPPER_MAX_TEETH} teeth. One flipper stays $${FLIPPER_PRICE}.`
+              ? `Tap up to ${FLIPPER_MAX_TEETH} teeth. One flipper stays $${p.price}.`
               : "Tap the teeth this partial replaces. The price follows the arch."}
           </p>
           <div className="p-4 border border-[var(--pd-border)] bg-white">
@@ -968,10 +971,10 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
         <label className="block text-sm font-medium text-[var(--pd-navy)] mb-2">{isFlipper ? "Price" : "Quantity"}</label>
         {isFlipper ? (
           <div className="border border-[var(--pd-border)] bg-[var(--pd-surface)] px-4 py-3">
-            <p className="text-2xl font-semibold text-[var(--pd-navy)]">${FLIPPER_PRICE}</p>
+            <p className="text-2xl font-semibold text-[var(--pd-navy)]">${p.price}</p>
             <p className="text-sm text-[var(--pd-slate)] mt-1">
               {data.toothNumbers.length === 0
-                ? `Select 1–${FLIPPER_MAX_TEETH} teeth. The price stays $${FLIPPER_PRICE}.`
+                ? `Select 1–${FLIPPER_MAX_TEETH} teeth. The price stays $${p.price}.`
                 : `${data.toothNumbers.length} of ${FLIPPER_MAX_TEETH} teeth included.`}
             </p>
           </div>
@@ -1859,11 +1862,12 @@ function OrderContent() {
       const { data: productData } = await supabase
         .from("products").select("*").eq("active", true).order("sort_order");
       const catalog = prepareCatalogProducts(productData || []).filter((product) => !isJbForkOffering(product));
+      const legacyCatalog = catalogNeedsStorefrontAlignment(productData || []);
       const visibleProducts =
         CURRENT_SITE === "printdenture"
           ? catalog
-              .filter((product) => isPrintableLabProduct(product))
-              .map((product) => presentPrintableLabProduct(product))
+              .filter((product) => isPrintableLabProduct(product, legacyCatalog))
+              .map((product) => presentPrintableLabProduct(product, legacyCatalog))
           : catalog;
       const labOnly = visibleProducts.filter(isOrderLabProduct);
       const visibleLab = visibleProducts.filter((product) => product.category !== "equipment");

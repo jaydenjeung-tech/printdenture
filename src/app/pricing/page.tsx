@@ -8,7 +8,11 @@ import { prepareCatalogProducts } from "@/lib/products/guard-catalog";
 import { COMPLETE_DENTURE_INTRO } from "@/lib/products/complete-denture-records";
 import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
 import { isJbForkOffering, withoutJbForkCopy } from "@/lib/products/public-catalog";
-import { isPrintableLabProduct, presentPrintableLabProduct } from "@/lib/products/printable-lab";
+import {
+  catalogNeedsStorefrontAlignment,
+  isPrintableLabProduct,
+  presentPrintableLabProduct,
+} from "@/lib/products/printable-lab";
 import { formatPricingCardPrice } from "@/lib/products/arch-pricing";
 import {
   orderProductHref,
@@ -253,9 +257,10 @@ export default function PricingPage() {
     }
 
     const { equipment, lab: labProducts } = splitPricingProducts(products);
+    const legacyCatalog = catalogNeedsStorefrontAlignment(products);
     const printableLab = labProducts
-      .filter((product) => isPrintableLabProduct(product))
-      .map((product) => presentPrintableLabProduct(product));
+      .filter((product) => isPrintableLabProduct(product, legacyCatalog))
+      .map((product) => presentPrintableLabProduct(product, legacyCatalog));
     const devices = buildDevicePricingGroups(equipment);
     const labBuilt = buildLabPricingGroups(printableLab, categoryMeta);
 

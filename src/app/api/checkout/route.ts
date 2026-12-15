@@ -13,7 +13,11 @@ import { salesTaxForAddress } from "@/lib/ca-sales-tax";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { prepareCatalogProducts } from "@/lib/products/guard-catalog";
-import { presentPrintableLabProduct } from "@/lib/products/printable-lab";
+import {
+  LEGACY_FULL_DENTURE_NAME,
+  catalogNeedsStorefrontAlignment,
+  presentPrintableLabProduct,
+} from "@/lib/products/printable-lab";
 import { isSingleCaseProduct, resolveLineItemPrice } from "@/lib/products/arch-pricing";
 import {
   FIRST_CASE_DISCOUNT_LABEL,
@@ -46,9 +50,9 @@ type ProductRow = {
   active?: boolean;
 };
 
-function presentProduct(row: ProductRow): ProductRow {
+function presentProduct(row: ProductRow, legacyCatalog: boolean): ProductRow {
   const prepared = prepareCatalogProducts([row])[0] ?? row;
-  return presentPrintableLabProduct(prepared);
+  return presentPrintableLabProduct(prepared, legacyCatalog);
 }
 
 export async function POST(req: NextRequest) {
@@ -114,7 +118,14 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    const product = presentProduct(productRow as ProductRow);
+    // Same storefront view the order page showed: old fixed values until the catalog is aligned.
+    const { data: legacyRows } = await supabase
+      .from("products")
+      .select("name")
+      .eq("name", LEGACY_FULL_DENTURE_NAME)
+      .eq("active", true)
+      .limit(1);
+    const product = presentProduct(productRow as ProductRow, catalogNeedsStorefrontAlignment(legacyRows ?? []));
     const { data: rx } = await supabase
       .from("rx")
       .select("arch")
