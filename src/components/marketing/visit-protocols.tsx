@@ -1,4 +1,5 @@
 import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
+import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
 import Image from "next/image";
 import Link from "next/link";
 import { VISIT_PROTOCOLS, VISIT_PROTOCOL_NOTE } from "@/lib/marketing/copy";
@@ -22,7 +23,7 @@ export function VisitProtocolsComparison() {
             How the visits are split
           </h2>
           <p className="text-[16px] leading-relaxed text-[var(--pd-slate)]">
-            {`Conventional digital is four visits. With the JB Tray, the try-in is visit 2. Design changes from the try-in are included. If that revised design needs another change, the additional revision is $${DESIGN_REVISION_PRICE}, and the patient returns for a third visit.`}
+            {`Conventional digital is four visits. With the JB Tray, the try-in is visit 2. Design changes before printing are included. If the try-in needs a change, we redesign and reprint for $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping, and that delivery becomes a third visit.`}
           </p>
         </div>
 

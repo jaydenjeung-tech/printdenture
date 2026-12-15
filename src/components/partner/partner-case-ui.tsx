@@ -273,7 +273,7 @@ export function PartnerCaseDetailView({
               className={`${ORDER_INPUT_CLASS} text-[13px] py-2`}
             />
             <p className="text-[12px] text-[var(--pd-muted)]">
-              Upload finished CAD (STL, PLY, OBJ, or ZIP). Max 500MB per file.
+              Upload finished CAD (STL, PLY, OBJ, or ZIP). Add a PNG, JPG, or PDF view too if you like: the practice sees these in its design review. Max 500MB per file.
             </p>
             <button
               type="button"

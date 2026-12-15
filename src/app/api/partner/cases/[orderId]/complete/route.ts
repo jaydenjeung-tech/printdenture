@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseDesignDeliverables } from "@/lib/design-deliverables";
+import { requestDesignReview } from "@/lib/design-review-server";
 import { requirePartnerOrderAccess } from "@/lib/partner-api-auth";
 
 type RouteContext = { params: Promise<{ orderId: string }> };
@@ -40,6 +41,10 @@ export async function POST(_req: NextRequest, context: RouteContext) {
     message: `Design partner marked case complete (${deliverables.length} file${deliverables.length === 1 ? "" : "s"}).`,
     is_internal: true,
   });
+
+  // Send the finished design to the practice for approval (or straight to print if they skipped review).
+  const review = await requestDesignReview(auth.service, orderId, { id: auth.userId, role: "lab" });
+  if (!review.ok) console.error("Design review request failed:", review.error);
 
   return NextResponse.json({ ok: true, completedAt });
 }

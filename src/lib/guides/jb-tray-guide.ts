@@ -20,7 +20,7 @@ export const JB_TRAY_FEATURES = [
   {
     title: "Fewer patient visits",
     description:
-      `The tray combines the final impression and jaw relation in one visit. The try-in is the next visit, and one design revision is included to get there. If the try-in still needs a change, the printed case ships back and out again: $${DESIGN_REVISION_PRICE} for the revision and $${SHIPPING_FLAT_RATE} one-way shipping, and a third visit.`,
+      `The tray combines the final impression and jaw relation in one visit. The try-in is the next visit, and design changes before printing are included. If the try-in needs a change, we redesign and reprint for $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping, and that delivery becomes a third visit.`,
   },
   {
     title: "Digital & analog solution",

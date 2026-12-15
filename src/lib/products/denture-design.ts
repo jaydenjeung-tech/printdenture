@@ -2,11 +2,11 @@
 
 export const DENTURE_DESIGN_NAME = "Full Denture Design";
 export const DENTURE_DESIGN_PRICE_PER_ARCH = 45;
-/** Extra design change after the one revision included through the try-in. Charged to the practice. */
+/** Redesign after the printed try-in (changes before printing are free). Charged to the practice. */
 export const DESIGN_REVISION_PRICE = 25;
 /** Dentist-facing scope of a design-only order. */
 export const DENTURE_DESIGN_SUMMARY =
-  `The first design and one revision cover the try-in. $${DENTURE_DESIGN_PRICE_PER_ARCH} per arch. Another revision is $${DESIGN_REVISION_PRICE}.`;
+  `Design changes before printing are included. $${DENTURE_DESIGN_PRICE_PER_ARCH} per arch. A redesign after the try-in is $${DESIGN_REVISION_PRICE}.`;
 
 export const DESIGN_SHADE_LETTERS = ["A", "B", "C", "D", "Bleach"] as const;
 export const DESIGN_SHADE_NUMBERS = ["1", "2", "3", "3.5", "4"] as const;

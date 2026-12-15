@@ -25,15 +25,16 @@ export default function RefundPolicyPage() {
       </PolicySection>
       <PolicySection title="Not a remake">
         <p>
-          The case price includes the design, one design revision, and the printed try-in. A
-          further design change, a new shade, or a new tooth setup is not a free remake. The printed
-          case then ships back to the lab and out again. That next revision is ${DESIGN_REVISION_PRICE},
-          plus ${SHIPPING_FLAT_RATE} one-way shipping, before the final denture. A different
+          The case price includes the design, design changes you request before printing, and the
+          printed try-in. You approve the design before it prints; with no reply in 24 hours it is
+          approved automatically. A change after the try-in, such as a new shade or tooth setup, is
+          not a free remake: we redesign and reprint for ${DESIGN_REVISION_PRICE} plus{" "}
+          ${SHIPPING_FLAT_RATE} one-way shipping, and that delivery becomes a third visit. A different
           prescription is a new case.
         </p>
         <p>
-          A design-only order includes the first design and one revision through the try-in. A later
-          revision is ${DESIGN_REVISION_PRICE}.
+          A design-only order includes the design and changes requested before printing. A redesign
+          after the try-in is ${DESIGN_REVISION_PRICE}.
         </p>
       </PolicySection>
       <PolicySection title="Capture devices">

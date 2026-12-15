@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createAppClient } from "@/lib/supabase";
 import { MAIL_IN_LABEL_PATH, isMailInRecordsOrder } from "@/lib/mail-in-records";
 import { formatCaseNumberHash, formatCaseNumberLabel } from "@/lib/case-number";
 import { CtaLink } from "@/components/marketing/primitives";
 import { LabPartnerBadge, LabPartnerNotice } from "@/components/marketing/lab-partner";
+import { DesignReviewPanel } from "@/components/design-review-panel";
+import { DESIGN_REVIEW_LABEL, DESIGN_REVIEW_POLICY, type DesignReviewState } from "@/lib/design-review";
 
 export type DashboardOrder = {
   id: string;
@@ -25,6 +27,7 @@ export type DashboardOrder = {
   notes: string | null;
   patient_name?: string | null;
   try_in_decision?: "accepted" | "change" | null;
+  design_review?: DesignReviewState | null;
   stl_file_path: string | null;
   stripe_session_id: string | null;
   paid_at: string | null;
@@ -187,12 +190,22 @@ export function DashboardOrderCard({
   order,
   onReorder,
   onTryIn,
+  onDesignReview,
+  openReview = false,
 }: {
   order: DashboardOrder;
   onReorder: (order: DashboardOrder) => void;
   onTryIn: (orderId: string, decision: "accepted" | "change") => void;
+  onDesignReview?: (orderId: string, state: DesignReviewState) => void;
+  openReview?: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const review = order.design_review ?? null;
+  const reviewStatus = review?.status ?? "none";
+  const [expanded, setExpanded] = useState(openReview && reviewStatus !== "none");
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (openReview && reviewStatus !== "none") cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [openReview, reviewStatus]);
   const [savingTryIn, setSavingTryIn] = useState<"accepted" | "change" | null>(null);
   const [tryInError, setTryInError] = useState("");
   const [showMessages, setShowMessages] = useState(false);
@@ -340,7 +353,14 @@ export function DashboardOrderCard({
   }
 
   return (
-    <div className="border border-[var(--pd-border)] bg-white overflow-hidden hover:border-[var(--pd-border-strong)] transition-colors">
+    <div
+      ref={cardRef}
+      className={`border bg-white overflow-hidden transition-colors ${
+        reviewStatus === "pending"
+          ? "border-amber-300 hover:border-amber-400"
+          : "border-[var(--pd-border)] hover:border-[var(--pd-border-strong)]"
+      }`}
+    >
       <button type="button" className="w-full text-left p-5 sm:p-6" onClick={() => setExpanded(!expanded)}>
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
@@ -356,6 +376,17 @@ export function DashboardOrderCard({
               )}
               {!order.paid_at && !order.is_remake && (
                 <StatusBadge className="bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]">Unpaid</StatusBadge>
+              )}
+              {reviewStatus === "pending" && (
+                <StatusBadge className="bg-amber-50 text-amber-900 border-amber-300">Design review needed</StatusBadge>
+              )}
+              {(reviewStatus === "approved" || reviewStatus === "auto_approved") && (
+                <StatusBadge className="bg-[#E1F5EE] text-[var(--pd-teal-dark)] border-[#9FE1CB]">
+                  {DESIGN_REVIEW_LABEL[reviewStatus]}
+                </StatusBadge>
+              )}
+              {reviewStatus === "changes" && (
+                <StatusBadge className="bg-[#FFF7ED] text-[#C2410C] border-[#FED7AA]">Design changes requested</StatusBadge>
               )}
               {order.order_type === "equipment" && (
                 <StatusBadge className="bg-[var(--pd-surface)] text-[var(--pd-navy)] border-[var(--pd-border)]">
@@ -395,6 +426,20 @@ export function DashboardOrderCard({
         </div>
       </button>
 
+      {reviewStatus === "pending" && !expanded && (
+        <div className="px-5 sm:px-6 pb-5 -mt-2 flex flex-col sm:flex-row sm:items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            className="h-10 px-5 bg-[var(--pd-teal)] hover:bg-[var(--pd-teal-dark)] text-white text-[13px] font-semibold transition-colors"
+          >
+            Review the design
+          </button>
+          <p className="text-[12px] text-[var(--pd-muted)]">
+            Approve it or request changes before printing. No reply in 24 hours approves it automatically.
+          </p>
+        </div>
+      )}
       {mailInRecords && (
         <div className="px-5 sm:px-6 pb-5 -mt-2 flex flex-col sm:flex-row sm:items-center gap-3">
           <Link
@@ -428,6 +473,13 @@ export function DashboardOrderCard({
       {expanded && (
         <div className="border-t border-[var(--pd-border)] px-5 sm:px-6 py-4 bg-[var(--pd-surface)] space-y-3">
           <LabPartnerNotice variant="compact" className="mb-0" />
+          {review && reviewStatus !== "none" && reviewStatus !== "skipped" && (
+            <DesignReviewPanel
+              orderId={order.id}
+              initialState={review}
+              onChange={(state) => onDesignReview?.(order.id, state)}
+            />
+          )}
           {order.tracking_number && (
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--pd-muted)] w-24">Tracking</span>
@@ -456,7 +508,7 @@ export function DashboardOrderCard({
           {canDecideTryIn && (
             <div className="pt-1">
               <p className="text-[12px] text-[var(--pd-slate)] mb-2">
-                The try-in is with the practice. Accept it, or ask for the included design change.
+                The try-in is with the practice. Accept it, or ask for a change. {DESIGN_REVIEW_POLICY}
               </p>
               <div className="flex gap-2 flex-wrap">
                 <button

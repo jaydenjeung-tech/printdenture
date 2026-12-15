@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminDesignReviewPanel } from "@/components/admin/admin-design-review-panel";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { formatCaseNumberHash } from "@/lib/case-number";
@@ -842,6 +843,7 @@ export function AdminOrderDetailLayout({
             occlusion={rx?.occlusion}
             onSent={onOutsourceSent}
           />
+          {order.order_type !== "equipment" && <AdminDesignReviewPanel orderId={order.id} />}
           <AdminOrderDetailCasePanel order={order} teeth={teeth} />
           <AdminOrderDetailPracticePanel userId={order.user_id} profile={profile} rx={rx} />
           {rx && <AdminOrderDetailRxPanel rx={rx} />}

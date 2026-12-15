@@ -103,6 +103,7 @@ import {
 import { buildClinicalNotes, isMissingClinicalColumn } from "@/lib/orders/clinical-notes";
 import { missingColumnFromError } from "@/lib/orders/site-scope";
 import { MAIL_IN_LABEL_PATH, MAIL_IN_RECORDS_NOTE } from "@/lib/mail-in-records";
+import { DESIGN_REVIEW_POLICY, DESIGN_REVIEW_SKIP_NOTE } from "@/lib/design-review";
 import {
   FIRST_CASE_DISCOUNT_LABEL,
   firstCaseDiscountAmount,
@@ -165,6 +166,8 @@ type OrderData = {
   designChoice: "ai" | "cad" | "";
   recordChecklist: Record<string, boolean>;
   recordsByMail: boolean;
+  /** Print as soon as the design is done, without the practice approving a preview first. */
+  skipDesignReview: boolean;
 };
 
 const CAD_DESIGN_FEE = 5;
@@ -1602,9 +1605,10 @@ function Field({ label, placeholder, half, value, onChange }: {
 }
 
 // ── Step 4 ─────────────────────────────────────────────────────────────────
-function Step4({ data, onBack, onChange, onSubmit, submitting, equipmentBlock, firstCaseEligible }: {
+function Step4({ data, onBack, onChange, onSkipDesignReviewChange, onSubmit, submitting, equipmentBlock, firstCaseEligible }: {
   data: OrderData;
   firstCaseEligible: boolean;
+  onSkipDesignReviewChange: (value: boolean) => void;
   onBack: () => void;
   onChange: (k: keyof OrderData, v: string) => void;
   onSubmit: () => void;
@@ -1720,6 +1724,43 @@ function Step4({ data, onBack, onChange, onSubmit, submitting, equipmentBlock, f
         </div>
       </div>
 
+      <div className="p-5 border border-[var(--pd-border)] bg-white mb-6">
+        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pd-muted)] mb-3">Design approval</p>
+        <div className="space-y-2">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="radio"
+              name="design-approval"
+              className="mt-1"
+              checked={!data.skipDesignReview}
+              onChange={() => onSkipDesignReviewChange(false)}
+            />
+            <span>
+              <span className="block text-sm font-medium text-[var(--pd-navy)]">Review the design before printing (recommended)</span>
+              <span className="block text-xs text-[var(--pd-slate)] mt-0.5 leading-relaxed">
+                We email you a preview when the design is done. Approve it or request changes on your dashboard. No reply in 24 hours approves it automatically.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="radio"
+              name="design-approval"
+              className="mt-1"
+              checked={data.skipDesignReview}
+              onChange={() => onSkipDesignReviewChange(true)}
+            />
+            <span>
+              <span className="block text-sm font-medium text-[var(--pd-navy)]">Print right away, no approval</span>
+              <span className="block text-xs text-[var(--pd-slate)] mt-0.5 leading-relaxed">
+                The lab prints as soon as the design is done. Fastest.
+              </span>
+            </span>
+          </label>
+        </div>
+        <p className="text-xs text-[var(--pd-muted)] mt-3 leading-relaxed">{DESIGN_REVIEW_POLICY}</p>
+      </div>
+
         <p className="text-xs text-[var(--pd-slate)] mb-4">Practice, license, and shipping are filled from your account. Change only what is different.</p>
         <p className="text-xs font-semibold uppercase tracking-widest text-[var(--pd-muted)] mb-4">Shipping address</p>
       <div className="space-y-3 mb-8">
@@ -1788,6 +1829,7 @@ function OrderContent() {
     aiDesignedFileName: "", aiDesignError: "", designChoice: "",
     recordChecklist: {},
     recordsByMail: false,
+    skipDesignReview: false,
   });
   const [labProducts, setLabProducts] = useState<Product[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -2248,6 +2290,7 @@ function OrderContent() {
       baseShade: data.baseShade,
       notes: [
         data.recordsByMail ? MAIL_IN_RECORDS_NOTE : null,
+        data.skipDesignReview ? DESIGN_REVIEW_SKIP_NOTE : null,
         data.notes,
         data.designChoice === "cad"
           ? `CAD design requested (+$${CAD_DESIGN_FEE} design fee)`
@@ -2545,11 +2588,13 @@ function OrderContent() {
               )}
               {step === flowStepToIndex(orderFlow, "review") && !showAiDesign && (
                 <Step4 data={data} onChange={(k, v) => update(k, v)}
+                  onSkipDesignReviewChange={(value) => setData((prev) => ({ ...prev, skipDesignReview: value }))}
                   onBack={() => goToFlowStep("rx")}
                   onSubmit={handleSubmit} submitting={submitting} equipmentBlock={equipmentBlock} firstCaseEligible={firstCaseEligible} />
               )}
               {step === flowStepToIndex(orderFlow, "review") && showAiDesign && (
                 <Step4 data={data} onChange={(k, v) => update(k, v)}
+                  onSkipDesignReviewChange={(value) => setData((prev) => ({ ...prev, skipDesignReview: value }))}
                   onBack={() => goToFlowStep("ai")}
                   onSubmit={handleSubmit} submitting={submitting} equipmentBlock={equipmentBlock} firstCaseEligible={firstCaseEligible} />
               )}

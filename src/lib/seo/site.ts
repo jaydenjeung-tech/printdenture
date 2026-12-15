@@ -51,7 +51,7 @@ export const PRIVATE_PATH_PREFIXES = [
 const LAB_PRODUCTS = [
   {
     name: "Printed full denture (JB Tray workflow)",
-    description: "Final impression and jaw relation in one JB Tray sitting, a printed try-in on visit 2, design and one revision included.",
+    description: "Final impression and jaw relation in one JB Tray sitting, a printed try-in on visit 2, design changes before printing included.",
     price: FULL_DENTURE_PRICE_PER_ARCH,
     unit: "arch",
   },

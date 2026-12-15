@@ -10,6 +10,7 @@ import WorkflowReadinessCard from "@/components/workflow-readiness-card";
 import CompleteProfileModal, { type CompleteProfile } from "@/components/complete-profile-modal";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { scopeOrdersForSite } from "@/lib/orders/site-scope";
+import { deriveDesignReview, type DesignReviewState } from "@/lib/design-review";
 import {
   DashboardDraftBanner,
   DashboardEmptyState,
@@ -39,9 +40,11 @@ function DashboardContent() {
   const [statusFilter, setStatusFilter] = useState<"all" | "inprogress" | "shipped" | "delivered">("all");
   const [orderDraft, setOrderDraft] = useState<{ productName: string; savedAt: string; step: number } | null>(null);
   const [checkoutNotice, setCheckoutNotice] = useState<"ordered" | "cancelled" | null>(null);
+  const [reviewOrderId, setReviewOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    setReviewOrderId(params.get("review"));
     if (params.get("ordered") === "true") {
       clearOrderDraft();
       setOrderDraft(null);
@@ -84,7 +87,7 @@ function DashboardContent() {
       const { data: tryInNotes } = ids.length
         ? await supabase
             .from("order_messages")
-            .select("order_id, message, created_at")
+            .select("order_id, message, created_at, sender_role")
             .in("order_id", ids)
             .eq("is_internal", false)
             .order("created_at", { ascending: false })
@@ -95,10 +98,17 @@ function DashboardContent() {
         if (note.message.startsWith("Try-in accepted")) decided.set(note.order_id, "accepted");
         else if (note.message.startsWith("Try-in needs a design change")) decided.set(note.order_id, "change");
       }
+      const notesByOrder = new Map<string, { message: string; created_at: string; sender_role: string | null }[]>();
+      for (const note of tryInNotes ?? []) {
+        const list = notesByOrder.get(note.order_id) ?? [];
+        list.push(note);
+        notesByOrder.set(note.order_id, list);
+      }
       setOrders(
         scoped.map((order) => ({
           ...order,
           try_in_decision: order.try_in_decision ?? decided.get(order.id) ?? null,
+          design_review: deriveDesignReview(notesByOrder.get(order.id) ?? []),
         })),
       );
       setLoading(false);
@@ -112,6 +122,10 @@ function DashboardContent() {
 
   function handleTryIn(orderId: string, decision: "accepted" | "change") {
     setOrders((prev) => prev.map((order) => (order.id === orderId ? { ...order, try_in_decision: decision } : order)));
+  }
+
+  function handleDesignReview(orderId: string, state: DesignReviewState) {
+    setOrders((prev) => prev.map((order) => (order.id === orderId ? { ...order, design_review: state } : order)));
   }
 
   function handlePracticeProfileComplete(updated: CompleteProfile) {
@@ -130,6 +144,7 @@ function DashboardContent() {
   const nonRemakeOrders = orders.filter((o) => !o.is_remake && o.order_type !== "equipment");
   const inProgressOrders = orders.filter((o) => ["received", "printing", "qc"].includes(o.status) && !o.is_remake);
   const shippedOrders = orders.filter((o) => ["shipped", "delivered"].includes(o.status));
+  const reviewsWaiting = orders.filter((o) => o.design_review?.status === "pending");
 
   const filteredOrders = orders
     .filter((o) => {
@@ -201,6 +216,17 @@ function DashboardContent() {
             </p>
           </div>
         )}
+        {reviewsWaiting.length > 0 && (
+          <div className="mb-6 border border-amber-300 bg-amber-50 px-5 py-4" role="status">
+            <p className="text-[15px] font-semibold text-amber-950">
+              Design review needed on {reviewsWaiting.length} case{reviewsWaiting.length === 1 ? "" : "s"}
+            </p>
+            <p className="text-[13px] text-amber-950/90 mt-1 leading-relaxed">
+              Open the case below to see the design, then approve it or request changes. Changes before printing are
+              included. With no reply in 24 hours the design is approved automatically and goes to print.
+            </p>
+          </div>
+        )}
         {orderDraft && (
           <DashboardDraftBanner step={orderDraft.step} savedAt={formatDraftSavedAt(orderDraft.savedAt)} />
         )}
@@ -264,7 +290,14 @@ function DashboardContent() {
         ) : (
           <div className="space-y-3">
             {filteredOrders.map((order) => (
-              <DashboardOrderCard key={order.id} order={order} onReorder={handleReorder} onTryIn={handleTryIn} />
+              <DashboardOrderCard
+                key={order.id}
+                order={order}
+                onReorder={handleReorder}
+                onTryIn={handleTryIn}
+                onDesignReview={handleDesignReview}
+                openReview={order.id === reviewOrderId}
+              />
             ))}
           </div>
         )}
