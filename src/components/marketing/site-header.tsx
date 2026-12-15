@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import PrintDentureLogo from "@/components/logo";
 import { createClient, getClientUser, isSupabaseConfigured } from "@/lib/supabase";
 import { NAV_LINKS } from "@/lib/marketing/copy";
+import { IMPRESSION_TRAINING_PATH } from "@/lib/guides/impression-training";
 import { resolveAppNavRole, type AppNavRole } from "@/lib/nav-roles";
 import { CtaLink } from "./primitives";
 import { LabPartnerHeaderTag } from "./lab-partner";
@@ -19,6 +20,7 @@ type UserState = {
 
 const PRACTICE_LINKS = [
   { label: "Cases", href: "/dashboard" },
+  { label: "Training", href: IMPRESSION_TRAINING_PATH },
   { label: "Support", href: "/support" },
 ];
 
