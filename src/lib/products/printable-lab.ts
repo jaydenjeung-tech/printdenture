@@ -8,6 +8,7 @@
  */
 
 import {
+  FLIPPER_EXTRA_TOOTH_PRICE,
   FLIPPER_MAX_TEETH,
   FLIPPER_PRICE,
   FULL_DENTURE_PRICE_PER_ARCH,
@@ -54,7 +55,7 @@ export const PRINTABLE_LAB_CATALOG: readonly PrintableLabEntry[] = [
   {
     names: ["Temporary Flipper"],
     label: "Temporary Flipper",
-    description: `Printed temporary flipper for interim esthetics. $${FLIPPER_PRICE} for up to ${FLIPPER_MAX_TEETH} teeth.`,
+    description: `Printed temporary flipper for interim esthetics. $${FLIPPER_PRICE} for up to ${FLIPPER_MAX_TEETH} teeth, $${FLIPPER_EXTRA_TOOTH_PRICE} for each extra tooth.`,
     category: "partial",
     price: FLIPPER_PRICE,
     fields: ["shade", "toothNumber"],

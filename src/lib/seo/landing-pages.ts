@@ -144,7 +144,7 @@ export const LANDING_PAGES: LandingPage[] = [
         bullets: [
           `Printed complete dentures (JB Tray workflow): ${PRICE} per arch, printed try-in included.`,
           "Printed flexible partial dentures with digital clasp design.",
-          "Printed temporary flippers, up to 3 teeth.",
+          "Printed temporary flippers: up to 3 teeth included, $10 per extra tooth.",
           "Printed night guards in soft, hard, or Thermo-flex.",
           "Design-only files if you print in-house.",
         ],

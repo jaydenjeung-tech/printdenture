@@ -81,6 +81,7 @@ import {
 } from "@/lib/products/case-files";
 import {
   ARCH_OPTIONS,
+  FLIPPER_EXTRA_TOOTH_PRICE,
   FLIPPER_MAX_TEETH,
   formatArchLabel,
   formatOrderProductName,
@@ -177,7 +178,7 @@ const CAD_DESIGN_FEE = 5;
 
 function getOrderPricing(data: OrderData, firstCaseEligible = false) {
   const product = data.product;
-  const listUnitPrice = product ? resolveLineItemPrice(product, data.arch) : 0;
+  const listUnitPrice = product ? resolveLineItemPrice(product, data.arch, data.toothNumbers.length) : 0;
   const quantity = product && isSingleCaseProduct(product) ? 1 : data.quantity;
   const listSubtotal = listUnitPrice * quantity;
   const discount =
@@ -702,7 +703,6 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
   const p = data.product!;
   const isFlipper = isTemporaryFlipper(p);
   const isDesign = isDentureDesignProduct(p);
-  const [toothLimitNote, setToothLimitNote] = useState(false);
   const needsShade = p.fields.includes("shade");
   const needsTooth = p.fields.includes("toothNumber");
   const needsGuard = p.fields.includes("guardType");
@@ -735,16 +735,13 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
     ? [...new Set([...scanKinds, ...recommendedFileKindsForChecklist(recordChecklistDef), "photo" as const])]
     : recommendedFileKindsForChecklist(recordChecklistDef);
   const recordsReady = byMail || hasRequiredScan(data.caseFiles);
-  const linePrice = resolveLineItemPrice(p, data.arch);
+  const linePrice = resolveLineItemPrice(p, data.arch, data.toothNumbers.length);
   const shadeRequired = needsShade && !recordChecklistDef;
   const shadeSatisfied = !shadeRequired || !!printResinShadeByLabel(data.shade);
   const designOk = !isDesign || Boolean(
     data.arch && isPrintResinToothShade(data.designShadeLetter, data.designShadeNumber) && data.occlusion
   );
-  const toothCountOk = !needsTooth || (
-    data.toothNumbers.length > 0 &&
-    (!isFlipper || data.toothNumbers.length <= FLIPPER_MAX_TEETH)
-  );
+  const toothCountOk = !needsTooth || data.toothNumbers.length > 0;
   const canProceed = data.patientName.trim().length > 0 &&
     recordsReady &&
     checklistComplete &&
@@ -767,7 +764,7 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
   }
   if (needsTooth) {
     tasks.push({
-      label: isFlipper ? `Teeth, up to ${FLIPPER_MAX_TEETH}` : "Teeth on the chart",
+      label: "Teeth on the chart",
       done: toothCountOk,
     });
   }
@@ -942,27 +939,15 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
           <label className="block text-sm font-medium text-[var(--pd-navy)] mb-3">Tooth chart *</label>
           <p className="text-sm text-[var(--pd-slate)] mb-3">
             {isFlipper
-              ? `Tap up to ${FLIPPER_MAX_TEETH} teeth. One flipper stays $${p.price}.`
+              ? `Tap the teeth this flipper replaces. $${p.price} covers up to ${FLIPPER_MAX_TEETH} teeth, then $${FLIPPER_EXTRA_TOOTH_PRICE} per extra tooth.`
               : "Tap the teeth this partial replaces. The price follows the arch."}
           </p>
           <div className="p-4 border border-[var(--pd-border)] bg-white">
             <ToothSelector
               selected={data.toothNumbers}
-              onChange={(teeth) => {
-                if (isFlipper && teeth.length > FLIPPER_MAX_TEETH) {
-                  setToothLimitNote(true);
-                  return;
-                }
-                setToothLimitNote(false);
-                onTeethChange(teeth);
-              }}
+              onChange={onTeethChange}
             />
           </div>
-          {isFlipper && toothLimitNote && (
-            <p className="text-[13px] text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 mt-3 leading-relaxed">
-              A flipper includes up to {FLIPPER_MAX_TEETH} teeth.
-            </p>
-          )}
         </div>
       )}
 
@@ -971,11 +956,13 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
         <label className="block text-sm font-medium text-[var(--pd-navy)] mb-2">{isFlipper ? "Price" : "Quantity"}</label>
         {isFlipper ? (
           <div className="border border-[var(--pd-border)] bg-[var(--pd-surface)] px-4 py-3">
-            <p className="text-2xl font-semibold text-[var(--pd-navy)]">${p.price}</p>
+            <p className="text-2xl font-semibold text-[var(--pd-navy)]">${linePrice}</p>
             <p className="text-sm text-[var(--pd-slate)] mt-1">
               {data.toothNumbers.length === 0
-                ? `Select 1–${FLIPPER_MAX_TEETH} teeth. The price stays $${p.price}.`
-                : `${data.toothNumbers.length} of ${FLIPPER_MAX_TEETH} teeth included.`}
+                ? `$${p.price} covers up to ${FLIPPER_MAX_TEETH} teeth. Each extra tooth is $${FLIPPER_EXTRA_TOOTH_PRICE}.`
+                : data.toothNumbers.length <= FLIPPER_MAX_TEETH
+                  ? `${data.toothNumbers.length} of ${FLIPPER_MAX_TEETH} included teeth.`
+                  : `${FLIPPER_MAX_TEETH} teeth included + ${data.toothNumbers.length - FLIPPER_MAX_TEETH} extra × $${FLIPPER_EXTRA_TOOTH_PRICE}.`}
             </p>
           </div>
         ) : isSingleCaseProduct(p) ? null : needsTooth ? (
