@@ -197,7 +197,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="max-w-6xl w-full">
+    <div className="w-full">
       <AdminOverviewHeader activeCount={stats.active} attentionCount={attentionOrders.length} />
 
       <AdminOverviewMetrics
@@ -210,7 +210,7 @@ export default function AdminPage() {
         ]}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_480px] gap-6 items-start">
         <div>
           <AdminOverviewStatusTabs
             active={filterStatus}

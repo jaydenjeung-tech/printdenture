@@ -18,6 +18,7 @@ import {
 import { formatCaseNumberLabel } from "@/lib/case-number";
 import { parseDesignDeliverables } from "@/lib/design-deliverables";
 import { AdminDesignOutsourcePanel, AdminDesignOutsourceStatusBadge } from "@/components/admin/admin-design-outsource-panel";
+import { AdminDesignReviewPanel } from "@/components/admin/admin-design-review-panel";
 import type { DesignOutsourceFields } from "@/lib/design-outsource";
 
 export function AdminOverviewLoading() {
@@ -148,6 +149,7 @@ export function AdminOverviewStatusTabs({
 
 export type AdminOverviewOrder = {
   id: string;
+  order_type?: string | null;
   product_id: string | null;
   product_name: string;
   quantity: number;
@@ -338,10 +340,16 @@ export function AdminOverviewDetailPanel({
             })}
           </p>
         </div>
-        <AdminStatusBadge status={order.status} />
+        <div className="flex flex-col items-end gap-2 shrink-0">
+          <AdminStatusBadge status={order.status} />
+          <Link href={`/admin/orders/${order.id}`} className="text-[12px] font-medium text-[var(--pd-teal-dark)] hover:underline">
+            Open full case →
+          </Link>
+        </div>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4">
+        {order.order_type !== "equipment" && <AdminDesignReviewPanel key={order.id} orderId={order.id} />}
         <AdminDesignOutsourcePanel
           orderId={order.id}
           productCategory={productCategory}
