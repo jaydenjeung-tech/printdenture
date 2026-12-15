@@ -18,6 +18,7 @@ export const PARTIAL_PRICE_PER_ARCH = 240;
 export const ARCH_PRICING_BY_CATEGORY: Record<string, ArchPricingTier> = {
   complete: { upper: FULL_DENTURE_PRICE_PER_ARCH, lower: FULL_DENTURE_PRICE_PER_ARCH, both: FULL_DENTURE_PRICE_PER_ARCH * 2 },
   jb_tray: { upper: FULL_DENTURE_PRICE_PER_ARCH, lower: FULL_DENTURE_PRICE_PER_ARCH, both: FULL_DENTURE_PRICE_PER_ARCH * 2 },
+  partial: { upper: PARTIAL_PRICE_PER_ARCH, lower: PARTIAL_PRICE_PER_ARCH, both: PARTIAL_PRICE_PER_ARCH * 2 },
   immediate: { upper: 479, lower: 479, both: 899 },
   overdenture: { upper: 699, lower: 699, both: 1299 },
   design: { upper: 45, lower: 45, both: 90 },
@@ -117,9 +118,9 @@ export function resolveLineItemPrice(
   arch: string
 ): number {
   if (isNightGuardProduct(product)) {
-    return arch === "both" ? NIGHT_GUARD_PRICE_PER_ARCH * 2 : NIGHT_GUARD_PRICE_PER_ARCH;
+    return arch === "both" ? product.price * 2 : product.price;
   }
-  if (isTemporaryFlipper(product)) return FLIPPER_PRICE;
+  if (isTemporaryFlipper(product)) return product.price;
   const tier = getArchPricingTier(product);
   if (!tier || !arch) return product.price;
   if (arch === "upper") return tier.upper;
@@ -145,8 +146,8 @@ export function formatProductPriceHint(product: {
   name: string;
   price: number;
 }): string {
-  if (isNightGuardProduct(product)) return `$${NIGHT_GUARD_PRICE_PER_ARCH} per arch`;
-  if (isTemporaryFlipper(product)) return `$${FLIPPER_PRICE} for up to ${FLIPPER_MAX_TEETH} teeth`;
+  if (isNightGuardProduct(product)) return `$${product.price} per arch`;
+  if (isTemporaryFlipper(product)) return `$${product.price} for up to ${FLIPPER_MAX_TEETH} teeth`;
   const tier = getArchPricingTier(product);
   if (!tier) return `$${product.price}`;
   if (tier.upper === tier.lower) {
@@ -169,14 +170,14 @@ export function formatPricingCardPrice(product: {
 }): PricingCardDisplay {
   if (isNightGuardProduct(product)) {
     return {
-      primary: `$${NIGHT_GUARD_PRICE_PER_ARCH}`,
+      primary: `$${product.price}`,
       secondary: "per arch",
       flat: true,
     };
   }
   if (isTemporaryFlipper(product)) {
     return {
-      primary: `$${FLIPPER_PRICE}`,
+      primary: `$${product.price}`,
       secondary: `up to ${FLIPPER_MAX_TEETH} teeth`,
       flat: true,
     };
@@ -213,48 +214,48 @@ export const LEGACY_PRODUCT_ARCH_MAP: Record<
   { seedName: string; arch: ArchSelection }
 > = {
   "Complete Denture — JB Fork Radi+": {
-    seedName: "Complete Denture — JB Tray",
+    seedName: "Printed Full Denture",
     arch: "upper",
   },
   "Complete Denture — Upper (JB Fork)": {
-    seedName: "Complete Denture — JB Tray",
+    seedName: "Printed Full Denture",
     arch: "upper",
   },
   "Complete Denture — Lower (JB Fork)": {
-    seedName: "Complete Denture — JB Tray",
+    seedName: "Printed Full Denture",
     arch: "lower",
   },
   "Complete Denture — Full Set (JB Fork)": {
-    seedName: "Complete Denture — JB Tray",
+    seedName: "Printed Full Denture",
     arch: "both",
   },
   "Complete Denture — Upper": {
-    seedName: "Complete Denture — JB Tray",
+    seedName: "Printed Full Denture",
     arch: "upper",
   },
   "Complete Denture — Lower": {
-    seedName: "Complete Denture — JB Tray",
+    seedName: "Printed Full Denture",
     arch: "lower",
   },
   "Complete Denture — Full Set": {
-    seedName: "Complete Denture — JB Tray",
+    seedName: "Printed Full Denture",
     arch: "both",
   },
   "Complete Denture — Upper (JB Tray)": {
-    seedName: "Complete Denture — JB Tray",
+    seedName: "Printed Full Denture",
     arch: "upper",
   },
   "Complete Denture — Lower (JB Tray)": {
-    seedName: "Complete Denture — JB Tray",
+    seedName: "Printed Full Denture",
     arch: "lower",
   },
   "Complete Denture — Full Set (JB Tray)": {
-    seedName: "Complete Denture — JB Tray",
+    seedName: "Printed Full Denture",
     arch: "both",
   },
-  "JB Tray Case — Upper": { seedName: "Complete Denture — JB Tray", arch: "upper" },
-  "JB Tray Case — Lower": { seedName: "Complete Denture — JB Tray", arch: "lower" },
-  "JB Tray Case — Full Set": { seedName: "Complete Denture — JB Tray", arch: "both" },
+  "JB Tray Case — Upper": { seedName: "Printed Full Denture", arch: "upper" },
+  "JB Tray Case — Lower": { seedName: "Printed Full Denture", arch: "lower" },
+  "JB Tray Case — Full Set": { seedName: "Printed Full Denture", arch: "both" },
   "Immediate Denture — Single Arch": { seedName: "Immediate Denture", arch: "upper" },
   "Immediate Denture — Full Set": { seedName: "Immediate Denture", arch: "both" },
   "Removable Partial — Upper": { seedName: "Removable Partial Denture", arch: "upper" },

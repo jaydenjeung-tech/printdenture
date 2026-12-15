@@ -6,6 +6,7 @@ import { createAppClient } from "@/lib/supabase";
 import { verifyAdminAccess } from "@/lib/admin-auth";
 import { getProductSites, productVisibleOnSite, type SiteId } from "@/lib/products/site-catalog";
 import { useAdminSite } from "@/components/admin/admin-site";
+import { catalogNeedsStorefrontAlignment } from "@/lib/products/printable-lab";
 import {
   AdminNotice,
   AdminProductCategorySection,
@@ -27,6 +28,7 @@ const CATEGORIES: AdminCategory[] = [
   { value: "partial", label: "Partial", accent: "#1D9E75", group: "Partial" },
   { value: "overdenture", label: "Overdenture / All-on-X", accent: "#378ADD", group: "Overdenture" },
   { value: "reline", label: "Reline / repair", accent: "#1B2B3A", group: "Reline / repair" },
+  { value: "design", label: "Denture Design", accent: "#0F6E56", group: "Design" },
   { value: "equipment", label: "Chairside Equipment", accent: "#0F6E56", group: "Equipment" },
   { value: "zirconia", label: "Zirconia Crown", accent: "#2563EB", group: "Crown" },
   { value: "printed", label: "Printed Crown", accent: "#16A34A", group: "Crown" },
@@ -101,6 +103,16 @@ export default function AdminProductsPage() {
     const supabase = createAppClient();
     const { data, error } = await supabase.from("products").select("*").order("sort_order");
     if (error) console.error(error);
+    if (data && catalogNeedsStorefrontAlignment(data)) {
+      // One time: copy what the order page shows onto these rows so this page and the storefront agree.
+      const res = await fetch("/api/catalog/align", { method: "POST" }).catch(() => null);
+      if (res?.ok) {
+        const { data: aligned } = await supabase.from("products").select("*").order("sort_order");
+        setProducts(aligned || data);
+        setLoading(false);
+        return;
+      }
+    }
     setProducts(data || []);
     setLoading(false);
   }

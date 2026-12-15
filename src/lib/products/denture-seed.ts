@@ -22,7 +22,7 @@ export const PRINTDENTURE_PRODUCT_SEEDS: ProductSeed[] = [
   // Complete dentures — JB Tray records
   {
     category: "jb_tray",
-    name: "Complete Denture — JB Tray",
+    name: "Printed Full Denture",
     description:
       "Printed full denture from a JB Tray final impression and jaw relation. Choose upper, lower, or both in case details.",
     price: ARCH_PRICING_BY_CATEGORY.jb_tray.upper,
@@ -140,9 +140,6 @@ export const RETIRED_DENTURE_PRODUCT_NAMES: readonly string[] = [
 ];
 
 const SEED_BY_NAME = new Map(PRINTDENTURE_PRODUCT_SEEDS.map((s) => [s.name, s]));
-const SEED_NAME_ALIASES: Record<string, string> = {
-  "Printed Full Denture": "Complete Denture — JB Tray",
-};
 
 export function dentureSeedsToInsert<T extends { name: string }>(existing: T[]): ProductSeed[] {
   const seenNames = new Set(existing.map((p) => p.name));
@@ -157,17 +154,6 @@ export function dentureSeedCategoryFixes(
     const expected = SEED_BY_NAME.get(product.name)?.category;
     if (!expected || product.category === expected) return [];
     return [{ id: product.id, name: product.name, category: expected }];
-  });
-}
-
-/** Sync seed metadata onto rows that match by product name. */
-export function dentureSeedUpdates(
-  existing: { id: string; name: string }[]
-): { id: string; seed: ProductSeed }[] {
-  return existing.flatMap((product) => {
-    const seed = SEED_BY_NAME.get(SEED_NAME_ALIASES[product.name] ?? product.name);
-    if (!seed) return [];
-    return [{ id: product.id, seed }];
   });
 }
 
