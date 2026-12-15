@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     if (!contactName || phone.length < 10 || !address || !city || state.length !== 2 || !zip) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
-    if (!process.env.UPS_ACCOUNT_NUMBER) {
+    if (!process.env.UPS_ACCOUNT_NUMBER?.trim()) {
       return NextResponse.json({ error: "UPS is not configured" }, { status: 503 });
     }
 
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
             Name: practiceName || contactName,
             AttentionName: contactName,
             Phone: { Number: phone },
-            ShipperNumber: process.env.UPS_ACCOUNT_NUMBER,
+            ShipperNumber: process.env.UPS_ACCOUNT_NUMBER?.trim(),
             Address: {
               AddressLine: [address],
               City: city,
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
           PaymentInformation: {
             ShipmentCharge: {
               Type: "01",
-              BillShipper: { AccountNumber: process.env.UPS_ACCOUNT_NUMBER },
+              BillShipper: { AccountNumber: process.env.UPS_ACCOUNT_NUMBER?.trim() },
             },
           },
           Service: { Code: "02", Description: SHIPPING_LABEL },
