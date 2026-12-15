@@ -11,7 +11,7 @@ import {
   DESIGN_REVISION_PRICE,
 } from "@/lib/products/denture-design";
 import {
-  FLIPPER_MAX_TEETH,
+  FLIPPER_PRICE_RULE,
   FLIPPER_PRICE,
   FULL_DENTURE_PRICE_PER_ARCH,
   NIGHT_GUARD_PRICE_PER_ARCH,
@@ -42,7 +42,7 @@ const OTHER_PRODUCTS = [
   {
     name: "Temporary flipper",
     price: `$${FLIPPER_PRICE}`,
-    unit: `up to ${FLIPPER_MAX_TEETH} teeth`,
+    unit: FLIPPER_PRICE_RULE,
     detail: "Printed flipper for a quick interim tooth replacement.",
     href: "/pricing#pricing-partial",
   },

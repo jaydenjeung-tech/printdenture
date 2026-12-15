@@ -1,5 +1,5 @@
 import type { SiteId } from "@/lib/products/site-catalog";
-import { ARCH_PRICING_BY_CATEGORY, ARCH_PRICING_BY_PRODUCT_NAME, FLIPPER_MAX_TEETH, FLIPPER_PRICE } from "@/lib/products/arch-pricing";
+import { ARCH_PRICING_BY_CATEGORY, ARCH_PRICING_BY_PRODUCT_NAME, FLIPPER_EXTRA_TOOTH_PRICE, FLIPPER_MAX_TEETH, FLIPPER_PRICE } from "@/lib/products/arch-pricing";
 import { RETIRED_EQUIPMENT_PRODUCT_NAMES, CHAIRSIDE_EQUIPMENT_PRICES } from "@/lib/products/chairside-equipment";
 import { SHARED_GUARD_SEEDS } from "@/lib/products/guard-seeds";
 import { DENTURE_DESIGN_NAME, DENTURE_DESIGN_PRICE_PER_ARCH, DENTURE_DESIGN_SUMMARY } from "@/lib/products/denture-design";
@@ -49,7 +49,7 @@ export const PRINTDENTURE_PRODUCT_SEEDS: ProductSeed[] = [
   {
     category: "partial",
     name: "Temporary Flipper",
-    description: `Printed temporary flipper for interim esthetics. $${FLIPPER_PRICE} for up to ${FLIPPER_MAX_TEETH} teeth.`,
+    description: `Printed temporary flipper for interim esthetics. $${FLIPPER_PRICE} for up to ${FLIPPER_MAX_TEETH} teeth, $${FLIPPER_EXTRA_TOOTH_PRICE} for each extra tooth.`,
     price: FLIPPER_PRICE,
     turnaround: "3–5 business days",
     accent: "#1D9E75",

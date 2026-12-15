@@ -132,7 +132,8 @@ export async function POST(req: NextRequest) {
       .eq("order_id", order.id)
       .maybeSingle();
     const arch = archFromOrder(rx?.arch, order.product_name);
-    const listUnitPrice = resolveLineItemPrice(product, arch);
+    const toothCount = Array.isArray(order.tooth_numbers) ? order.tooth_numbers.length : 0;
+    const listUnitPrice = resolveLineItemPrice(product, arch, toothCount);
     const quantity = isSingleCaseProduct(product) ? 1 : Math.max(1, Number(order.quantity) || 1);
     const listSubtotal = listUnitPrice * quantity;
 

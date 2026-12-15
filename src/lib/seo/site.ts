@@ -66,7 +66,7 @@ const LAB_PRODUCTS = [
   },
   {
     name: "Printed temporary flipper",
-    description: "Printed temporary flipper, up to 3 teeth.",
+    description: "Printed temporary flipper. Up to 3 teeth included, $10 per extra tooth.",
     price: FLIPPER_PRICE,
     unit: "case",
   },

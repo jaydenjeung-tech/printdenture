@@ -94,9 +94,20 @@ export function getArchPricingTier(product: {
 /** Printed night guard — one rate for every material, charged per arch. */
 export const NIGHT_GUARD_PRICE_PER_ARCH = 89;
 
-/** One temporary flipper includes this many teeth at a flat price. */
+/** One temporary flipper includes this many teeth at the product price. */
 export const FLIPPER_PRICE = 119;
 export const FLIPPER_MAX_TEETH = 3;
+/** Each tooth past FLIPPER_MAX_TEETH adds this much to a flipper. */
+export const FLIPPER_EXTRA_TOOTH_PRICE = 10;
+
+/** Flipper price for a tooth count: the base covers up to 3 teeth, then $10 per extra tooth. */
+export function flipperPrice(basePrice: number, toothCount: number): number {
+  const extraTeeth = Math.max(0, Math.floor(toothCount) - FLIPPER_MAX_TEETH);
+  return basePrice + extraTeeth * FLIPPER_EXTRA_TOOTH_PRICE;
+}
+
+/** Short price rule shown next to the flipper base price. */
+export const FLIPPER_PRICE_RULE = `up to ${FLIPPER_MAX_TEETH} teeth, +$${FLIPPER_EXTRA_TOOTH_PRICE} per extra tooth`;
 
 export function isTemporaryFlipper(product: { name?: string | null }): boolean {
   return /\bflippers?\b/i.test(product.name ?? "");
@@ -115,12 +126,13 @@ export function isNightGuardProduct(product: { category: string; name: string })
 
 export function resolveLineItemPrice(
   product: { category: string; name: string; price: number },
-  arch: string
+  arch: string,
+  toothCount = 0
 ): number {
   if (isNightGuardProduct(product)) {
     return arch === "both" ? product.price * 2 : product.price;
   }
-  if (isTemporaryFlipper(product)) return product.price;
+  if (isTemporaryFlipper(product)) return flipperPrice(product.price, toothCount);
   const tier = getArchPricingTier(product);
   if (!tier || !arch) return product.price;
   if (arch === "upper") return tier.upper;
@@ -147,7 +159,7 @@ export function formatProductPriceHint(product: {
   price: number;
 }): string {
   if (isNightGuardProduct(product)) return `$${product.price} per arch`;
-  if (isTemporaryFlipper(product)) return `$${product.price} for up to ${FLIPPER_MAX_TEETH} teeth`;
+  if (isTemporaryFlipper(product)) return `$${product.price} for ${FLIPPER_PRICE_RULE}`;
   const tier = getArchPricingTier(product);
   if (!tier) return `$${product.price}`;
   if (tier.upper === tier.lower) {
@@ -178,7 +190,7 @@ export function formatPricingCardPrice(product: {
   if (isTemporaryFlipper(product)) {
     return {
       primary: `$${product.price}`,
-      secondary: `up to ${FLIPPER_MAX_TEETH} teeth`,
+      secondary: FLIPPER_PRICE_RULE,
       flat: true,
     };
   }
