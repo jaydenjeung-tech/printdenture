@@ -35,7 +35,23 @@ const EMPTY: FormData = {
 const inputClass =
   "w-full h-11 rounded-lg border border-[var(--pd-border)] bg-white px-3 text-sm text-[var(--pd-navy)] outline-none focus:border-[var(--pd-navy)]";
 
-export default function ShippingLabelForm() {
+export type LabelCase = {
+  id: string;
+  caseLabel: string;
+  productName: string;
+};
+
+export default function ShippingLabelForm({
+  cases,
+  initialOrderId,
+}: {
+  cases: LabelCase[];
+  initialOrderId: string | null;
+}) {
+  const [orderId, setOrderId] = useState<string>(
+    initialOrderId && cases.some((c) => c.id === initialOrderId) ? initialOrderId : cases[0]?.id ?? ""
+  );
+  const [caseLabel, setCaseLabel] = useState("");
   const [form, setForm] = useState<FormData>(EMPTY);
   const [prefilled, setPrefilled] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -86,11 +102,12 @@ export default function ShippingLabelForm() {
       const res = await fetch("/api/ups/label", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, orderId }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || "Label generation failed.");
       setTrackingNumber(data.trackingNumber || "");
+      setCaseLabel(data.caseLabel || "");
       setLabelBase64(data.labelBase64 || "");
       setStatus("success");
     } catch (err: unknown) {
@@ -122,6 +139,11 @@ export default function ShippingLabelForm() {
         <p className="text-sm text-[var(--pd-slate)] mb-6">
           {SHIPPING_LABEL} label is ready. Print it and attach it to the case box.
         </p>
+        {caseLabel && (
+          <p className="text-sm text-[var(--pd-navy)] mb-4">
+            Case <span className="font-mono font-semibold">{caseLabel}</span> is printed on the label.
+          </p>
+        )}
         {trackingNumber && (
           <div className="border border-[var(--pd-border)] bg-white rounded-xl px-5 py-4 mb-6">
             <p className="text-xs text-[var(--pd-muted)] mb-1">Tracking number</p>
@@ -141,6 +163,7 @@ export default function ShippingLabelForm() {
             setStatus("idle");
             setTrackingNumber("");
             setLabelBase64("");
+            setCaseLabel("");
           }}
           className="mt-4 text-sm font-medium text-[var(--pd-teal-dark)] hover:underline"
         >
@@ -152,6 +175,21 @@ export default function ShippingLabelForm() {
 
   return (
     <section className="max-w-2xl mx-auto px-6 py-12">
+      <div className="mb-8">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-[var(--pd-muted)] mb-4">Case</h2>
+        <select className={inputClass} value={orderId} onChange={(e) => setOrderId(e.target.value)}>
+          {cases.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.caseLabel} · {c.productName}
+            </option>
+          ))}
+          <option value="">Not for a specific case</option>
+        </select>
+        <p className="text-xs text-[var(--pd-muted)] mt-2">
+          The case number prints on the label so the lab can match the box. The patient name is never printed.
+        </p>
+      </div>
+
       {prefilled && (
         <p className="mb-6 text-sm text-[var(--pd-teal-dark)] bg-[#E7F6F1] border border-[#B7E4D4] rounded-xl px-4 py-3">
           Practice information is filled in from your account. Change anything that does not match the pickup address.

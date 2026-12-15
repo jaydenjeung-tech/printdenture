@@ -1126,7 +1126,7 @@ function Step2({ data, onNext, onBack, onChange, onCaseFileAdd, onCaseFileRemove
           <p className="text-[13px] text-[var(--pd-teal-dark)] bg-[#E1F5EE]/50 border border-[#9FE1CB] px-3 py-2 mt-3 leading-relaxed">
             After payment, open{" "}
             <Link href={MAIL_IN_LABEL_PATH} className="font-medium underline">Print a UPS label</Link>{" "}
-            from your dashboard. The lab pays the shipping. Write the patient name on the bag, and the case starts when the
+            from your dashboard and choose this case. The lab pays the shipping, the case number prints on the label, and the case starts when the
             impression arrives.
           </p>
         )}

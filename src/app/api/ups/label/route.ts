@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { LAB_SHIP_TO, SHIPPING_LABEL } from "@/lib/shipping";
 import { getUPSToken } from "@/lib/ups/token";
+import { inboundCaseLabel, isInboundLabelCase, type InboundLabelOrder } from "@/lib/inbound-label";
 
 function upsErrorMessage(raw: string) {
   try {
@@ -35,6 +36,22 @@ export async function POST(req: NextRequest) {
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await req.json();
+
+    // Optional: the case this box is for. Only the case number goes on the label.
+    let caseLabel: string | null = null;
+    const orderId = String(body?.orderId ?? "").trim();
+    if (orderId) {
+      const { data: order } = await supabase
+        .from("orders")
+        .select("id, case_number, product_name, status, order_type")
+        .eq("id", orderId)
+        .eq("user_id", user.id)
+        .maybeSingle<InboundLabelOrder>();
+      if (!order || !isInboundLabelCase(order)) {
+        return NextResponse.json({ error: "Case not found. Choose one of your open cases." }, { status: 404 });
+      }
+      caseLabel = inboundCaseLabel(order);
+    }
     const contactName = String(body?.contactName ?? "").trim();
     const practiceName = String(body?.practiceName ?? "").trim();
     const phone = String(body?.phone ?? "").replace(/\D/g, "");
@@ -57,7 +74,7 @@ export async function POST(req: NextRequest) {
           TransactionReference: { CustomerContext: `PD-${Date.now()}` },
         },
         Shipment: {
-          Description: "Dental Lab Case",
+          Description: caseLabel ? `Dental Lab Case ${caseLabel}` : "Dental Lab Case",
           Shipper: {
             Name: practiceName || contactName,
             AttentionName: contactName,
@@ -73,7 +90,7 @@ export async function POST(req: NextRequest) {
           },
           ShipTo: {
             Name: LAB_SHIP_TO.name,
-            AttentionName: LAB_SHIP_TO.attention,
+            AttentionName: caseLabel ? `${LAB_SHIP_TO.attention} ${caseLabel}`.slice(0, 35) : LAB_SHIP_TO.attention,
             Phone: { Number: LAB_SHIP_TO.phone },
             Address: {
               AddressLine: [LAB_SHIP_TO.address],
@@ -148,7 +165,7 @@ export async function POST(req: NextRequest) {
     const trackingNumber =
       data?.ShipmentResponse?.ShipmentResults?.ShipmentIdentificationNumber || null;
 
-    return NextResponse.json({ success: true, trackingNumber, labelBase64 });
+    return NextResponse.json({ success: true, trackingNumber, labelBase64, caseLabel });
   } catch (err: unknown) {
     console.error("UPS label error:", err instanceof Error ? err.message : err);
     const message = err instanceof Error ? err.message : "Unknown error";
