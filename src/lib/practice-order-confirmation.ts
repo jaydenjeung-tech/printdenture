@@ -39,8 +39,8 @@ export async function sendPracticeOrderConfirmation(
     const mailInBlock = mailIn
       ? `<div style="background:#E1F5EE;border:1px solid #9FE1CB;padding:14px 16px;margin:0 0 20px;">
           <p style="margin:0 0 6px;font-size:14px;font-weight:600;color:#0F6E56;">Next: mail the impression</p>
-          <p style="margin:0 0 10px;font-size:13px;color:#0F6E56;">Print a free UPS 2nd Day Air label (the lab pays), write the patient name on the bag, and ship it. The case starts when it arrives.</p>
-          <a href="${appUrl}${MAIL_IN_LABEL_PATH}" style="font-size:13px;font-weight:600;color:#0F6E56;">Print the UPS label →</a>
+          <p style="margin:0 0 10px;font-size:13px;color:#0F6E56;">Print a free UPS 2nd Day Air label (the lab pays) for this case and ship the impression. The case number prints on the label, and the case starts when it arrives.</p>
+          <a href="${appUrl}${MAIL_IN_LABEL_PATH}?order=${order.id}" style="font-size:13px;font-weight:600;color:#0F6E56;">Print the UPS label →</a>
         </div>`
       : "";
     const due = order.due_date

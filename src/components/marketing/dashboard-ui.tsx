@@ -398,13 +398,13 @@ export function DashboardOrderCard({
       {mailInRecords && (
         <div className="px-5 sm:px-6 pb-5 -mt-2 flex flex-col sm:flex-row sm:items-center gap-3">
           <Link
-            href={MAIL_IN_LABEL_PATH}
+            href={`${MAIL_IN_LABEL_PATH}?order=${order.id}`}
             className="inline-flex items-center h-10 px-5 bg-[var(--pd-navy)] hover:opacity-90 text-white text-[13px] font-semibold transition-opacity"
           >
             Print UPS label for the impression
           </Link>
           <p className="text-[12px] text-[var(--pd-muted)]">
-            The lab pays the shipping. Write the patient name on the bag; the case starts when it arrives.
+            The lab pays the shipping. The case number prints on the label; the case starts when it arrives.
           </p>
         </div>
       )}
