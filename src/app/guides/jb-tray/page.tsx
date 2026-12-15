@@ -1,14 +1,15 @@
+import { pageMetadata } from "@/lib/seo/site";
 import type { Metadata } from "next";
 import { MarketingShell } from "@/components/marketing/marketing-shell";
 import { GuideBreadcrumb } from "@/components/marketing/guide-ui";
 import JbTrayGuideContent from "@/components/jb-tray-guide-content";
 
-export const metadata: Metadata = {
-  title: "JB Tray Clinical Guide | PrintDenture",
+export const metadata: Metadata = pageMetadata({
+  title: "JB Tray Clinical Guide: Denture Impression and Bite in One Tray — PrintDenture",
   description:
-    "JB Tray (Just Border) chairside reference — features, tray structure, and maxillary and mandibular steps.",
-  alternates: { canonical: "/guides/jb-tray" },
-};
+    "JB Tray (Just Border) chairside reference: features, tray structure, and maxillary and mandibular steps for one-visit complete denture records.",
+  path: "/guides/jb-tray",
+});
 
 export default function JbTrayGuidePage() {
   return (

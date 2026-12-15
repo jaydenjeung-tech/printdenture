@@ -1,14 +1,15 @@
+import { pageMetadata } from "@/lib/seo/site";
 import { MarketingShell, PageHero } from "@/components/marketing/marketing-shell";
 import { FIRST_CASE_OFFER } from "@/lib/marketing/copy";
 import { CtaLink, SectionEyebrow } from "@/components/marketing/primitives";
 import Link from "next/link";
 
-export const metadata = {
-  title: "First case · 50% off, JB Tray and POP Bow included — PrintDenture",
+export const metadata = pageMetadata({
+  title: "50% Off Your First Printed Denture Case, Free JB Tray — PrintDenture",
   description:
-    "New practices get 50% off their first lab case, with a JB Tray and POP Bow included, so they can start without buying equipment. Design, printed try-in, QC, and finishing by IDOC Dental Lab.",
-  alternates: { canonical: "/first-case" },
-};
+    "New practices get 50% off their first full denture lab case, with a JB Tray and POP Bow included, so they can start without buying equipment. Design, printed try-in, QC, and finishing by IDOC Dental Lab.",
+  path: "/first-case",
+});
 
 export default function FirstCaseOfferPage() {
   return (
