@@ -33,6 +33,8 @@ export const metadata: Metadata = {
   title: SITE_DEFAULT_TITLE,
   description: SITE_DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
+  // Google Search Console ownership check for https://printdenture.com
+  verification: { google: "Ge7J9Mn_hSMKkHC53LixBcWJbYAg9K12CLSFwVbCJ5w" },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
