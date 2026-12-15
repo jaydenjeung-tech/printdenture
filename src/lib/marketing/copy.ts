@@ -1,6 +1,7 @@
 import { IMPRESSION_TRAINING_PATH } from "@/lib/guides/impression-training";
 import { CAPTURE_DEVICES } from "./devices";
 import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
+import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
 
 export const SITE_TAGLINE =
   "A clinically-developed capture workflow that cuts denture chair time in half — from capture to finished prosthesis, in one place.";
@@ -137,14 +138,14 @@ export const WORKFLOW_STEPS = [
     title: "Printed try-in",
     subtitle: "Visit 2",
     description:
-      "The lab designs the case and sends a printed try-in. The patient checks fit, occlusion, and esthetics. Design changes from this try-in are included. If nothing needs to change, the case ends on this visit.",
+      "The lab designs the case and you approve it before printing; design changes before printing are included. The patient checks fit, occlusion, and esthetics on the printed try-in. If nothing needs to change, the case ends on this visit.",
   },
   {
     step: "03",
     title: "Definitive delivery",
     subtitle: "Only if the try-in needs a change",
     description:
-      `The patient returns for the revised denture. The design change from the try-in is included. If that revised design needs another change, the additional revision is $${DESIGN_REVISION_PRICE}.`,
+      `The patient returns for the revised denture. If the try-in needs a change, we redesign and reprint for $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping.`,
   },
 ] as const;
 
@@ -245,7 +246,7 @@ export const VISIT_PROTOCOLS: VisitProtocol[] = [
     name: "JB Tray",
     visits: 2,
     visitsLabel: "2 visits, or 3 if revised",
-    summary: `Try-in on visit 2. Design changes from the try-in are included. If that revised design needs another change, the additional revision is $${DESIGN_REVISION_PRICE}, and the patient returns for a third visit.`,
+    summary: `Try-in on visit 2. Design changes before printing are included. If the try-in needs a change, we redesign and reprint for $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping, and that delivery becomes a third visit.`,
     device: "JB Tray",
     highlighted: true,
     steps: [
@@ -270,7 +271,7 @@ export const VISIT_PROTOCOLS: VisitProtocol[] = [
       },
       {
         title: "Printed try-in",
-        detail: `Visit 2. The case ends here if nothing needs to change. Design changes from the try-in are included. If the revised design needs another change, that additional revision is $${DESIGN_REVISION_PRICE} and the patient returns for a third visit.`,
+        detail: `Visit 2. The case ends here if nothing needs to change. Design changes before printing are included. If the try-in needs a change, we redesign and reprint for $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping, and that delivery becomes a third visit.`,
         combined: false,
         image: "/images/visit-protocols/step-final-denture.jpg",
         imageAlt: "Finished definitive denture",

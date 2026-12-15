@@ -46,7 +46,7 @@ const LAB_GROUP_META: Record<
 > = {
   complete: {
     accent: "#0F6E56",
-    features: ["JB Tray records", "Printed try-in included", "One design revision included", `Another revision is $25 plus $${SHIPPING_FLAT_RATE} one-way shipping`],
+    features: ["JB Tray records", "Printed try-in included", "Design changes before printing included", `Redesign after the try-in is $25 plus $${SHIPPING_FLAT_RATE} one-way shipping`],
   },
   partial: {
     accent: "#1D9E75",
@@ -54,7 +54,7 @@ const LAB_GROUP_META: Record<
   },
   design: {
     accent: "#0F6E56",
-    features: ["First design and one revision", "Covers the try-in", "$45 per arch", "Another revision is $25"],
+    features: ["Design changes before printing included", "Covers the try-in", "$45 per arch", "Redesign after the try-in is $25"],
   },
   removable: {
     accent: "#D97706",

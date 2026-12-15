@@ -32,10 +32,10 @@ export default function TermsPage() {
       <PolicySection title="What you are buying">
         <p>
           A lab case includes the service shown at checkout. A printed full denture includes the
-          design, one design revision, and the printed try-in. If the try-in still needs a change,
-          the printed case ships back and out again: ${DESIGN_REVISION_PRICE} for the revision and
-          ${SHIPPING_FLAT_RATE} one-way shipping. A design-only order includes the first design
-          and one revision through the try-in. Fabrication is not included. Capture devices are sold
+          design, design changes before printing, and the printed try-in. If the try-in needs a
+          change, we redesign and reprint for ${DESIGN_REVISION_PRICE} plus ${SHIPPING_FLAT_RATE}{" "}
+          one-way shipping, and that delivery becomes a third visit. A design-only order includes the
+          design and changes before printing. Fabrication is not included. Capture devices are sold
           separately from lab cases, except the JB Tray and POP Bow included with a new practice’s
           first case.
         </p>

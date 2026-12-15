@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 const DECISIONS = {
   accepted: "Try-in accepted. No further design change. Finish this case.",
   change:
-    "Try-in needs a design change. This revision from the try-in is included. Another change after this one is an extra design fee.",
+    "Try-in needs a design change. The lab will redesign and reprint for $25 plus $12 one-way shipping, and that delivery becomes a third visit.",
 } as const;
 
 type Decision = keyof typeof DECISIONS;

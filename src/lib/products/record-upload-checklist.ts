@@ -64,7 +64,7 @@ const TRYIN_SKIP_BASE: RecordChecklistItem[] = [
   },
   {
     id: "tryin_skip_ack",
-    label: `I understand one design revision is included through the try-in. Another revision is $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping`,
+    label: `I understand design changes before printing are included. A change after the try-in is $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping`,
     detail: TRY_IN_REVISION_NOTE,
     tier: "required",
     satisfier: { type: "acknowledgment" },

@@ -57,7 +57,7 @@ const OTHER_PRODUCTS = [
     name: "Denture design only",
     price: `$${DENTURE_DESIGN_PRICE_PER_ARCH}`,
     unit: "per arch",
-    detail: "You print in-house. First design and one revision included.",
+    detail: "You print in-house. Design changes before printing included.",
     href: "/pricing#pricing-design",
   },
 ] as const;
@@ -106,7 +106,7 @@ const STEPS = [
     n: "03",
     visit: "Visit 3",
     title: "Definitive delivery",
-    text: "If the try-in still needs a change, that next revision is $25 and the patient returns for delivery.",
+    text: "If the try-in needs a change, we redesign and reprint for $25 plus $12 one-way shipping, and the patient returns for delivery.",
     note: "Only if the try-in needs a change",
     conditional: true,
   },
@@ -248,7 +248,7 @@ export default function Home() {
             2 visits, unless it needs a change
           </p>
           <p className="mt-4 text-[17px] leading-relaxed text-[var(--pd-slate)]">
-            {`A right try-in ends the case. The design and one revision are already included. If it still needs a change, the printed case ships back and out again: $${DESIGN_REVISION_PRICE} for the revision and $${SHIPPING_FLAT_RATE} one-way shipping, and that delivery is a third visit.`}
+            {`A right try-in ends the case. You approve the design before it prints, and design changes before printing are included. If the try-in needs a change, we redesign and reprint for $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping, and that delivery becomes a third visit.`}
           </p>
         </div>
       </section>

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { parseDesignDeliverables } from "@/lib/design-deliverables";
+import { DESIGN_DELIVERABLE_EXTENSIONS, parseDesignDeliverables } from "@/lib/design-deliverables";
 import { requirePartnerOrderAccess } from "@/lib/partner-api-auth";
 
 type RouteContext = { params: Promise<{ orderId: string }> };
 
 const MAX_BYTES = 500 * 1024 * 1024;
-const ALLOWED_EXT = new Set(["stl", "ply", "obj", "zip", "7z", "rar"]);
+const ALLOWED_EXT = new Set(DESIGN_DELIVERABLE_EXTENSIONS);
 
 export async function POST(req: NextRequest, context: RouteContext) {
   const { orderId } = await context.params;
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest, context: RouteContext) {
   const ext = file.name.split(".").pop()?.toLowerCase();
   if (!ext || !ALLOWED_EXT.has(ext)) {
     return NextResponse.json(
-      { error: "Allowed formats: STL, PLY, OBJ, ZIP, 7Z, RAR" },
+      { error: `Allowed formats: ${DESIGN_DELIVERABLE_EXTENSIONS.join(", ").toUpperCase()}` },
       { status: 400 }
     );
   }

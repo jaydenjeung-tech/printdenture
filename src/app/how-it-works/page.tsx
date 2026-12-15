@@ -1,4 +1,5 @@
 import { DESIGN_REVISION_PRICE } from "@/lib/products/denture-design";
+import { SHIPPING_FLAT_RATE } from "@/lib/shipping";
 import { IMPRESSION_TRAINING_PATH } from "@/lib/guides/impression-training";
 import { MarketingShell, PageHero } from "@/components/marketing/marketing-shell";
 import { VisitProtocolsComparison } from "@/components/marketing/visit-protocols";
@@ -10,7 +11,7 @@ import Link from "next/link";
 export const metadata = {
   title: "How it works — PrintDenture",
   description:
-    `Take records, then check a printed try-in. Design changes from the try-in are included. If that revised design needs another change, the additional revision is $${DESIGN_REVISION_PRICE}.`,
+    `Take records, approve the design, then check a printed try-in. Design changes before printing are included. If the try-in needs a change, we redesign and reprint for $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping, and that delivery becomes a third visit.`,
   alternates: { canonical: "/how-it-works" },
 };
 
@@ -20,7 +21,7 @@ export default function HowItWorksPage() {
       <PageHero
         eyebrow="Workflow"
         title="The try-in can be the last visit."
-        lead={`Design changes from the try-in are included. If that revised design needs another change, the additional revision is $${DESIGN_REVISION_PRICE}.`}
+        lead={`Design changes before printing are included. If the try-in needs a change, we redesign and reprint for $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping, and that delivery becomes a third visit.`}
         showLabPartner={false}
       />
 

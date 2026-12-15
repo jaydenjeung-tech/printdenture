@@ -29,7 +29,10 @@ export function parseDesignDeliverables(value: unknown): DesignDeliverable[] {
   });
 }
 
-export const DESIGN_DELIVERABLE_ACCEPT = ".stl,.ply,.obj,.zip,.7z,.rar";
+/** Design files, plus screenshots or a PDF the practice can preview before approving. */
+export const DESIGN_DELIVERABLE_EXTENSIONS = ["stl", "ply", "obj", "zip", "7z", "rar", "png", "jpg", "jpeg", "pdf"];
+
+export const DESIGN_DELIVERABLE_ACCEPT = DESIGN_DELIVERABLE_EXTENSIONS.map((ext) => `.${ext}`).join(",");
 
 export async function downloadDesignDeliverable(filePath: string) {
   const { createAppClient } = await import("@/lib/supabase");

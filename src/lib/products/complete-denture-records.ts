@@ -11,7 +11,7 @@ export const COMPLETE_DENTURE_INTRO = {
 
 /** Shown wherever a dentist is told how a second physical try-in is billed. */
 export const TRY_IN_REVISION_NOTE =
-  `One design revision is included through the printed try-in. If it still needs a change, the case ships back to the lab and out again. The practice pays $${DESIGN_REVISION_PRICE} for the revision and $${SHIPPING_FLAT_RATE} one-way shipping.`;
+  `You approve the design before it prints, and design changes before printing are included. If the try-in needs a change, we redesign and reprint for $${DESIGN_REVISION_PRICE} plus $${SHIPPING_FLAT_RATE} one-way shipping, and that delivery becomes a third visit.`;
 
 export const RECORD_PROTOCOL_LABELS: Record<
   "complete" | "jb_tray",

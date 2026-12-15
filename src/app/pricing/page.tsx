@@ -74,7 +74,7 @@ const CATEGORY_META: Record<string, { label: string; description: string; featur
   complete: {
     label: "Full denture",
     description: COMPLETE_DENTURE_INTRO.description,
-    features: ["Printed try-in included", "One design revision included", `Another revision is $25 plus $${SHIPPING_FLAT_RATE} one-way shipping`, "JB Tray records"],
+    features: ["Printed try-in included", "Design changes before printing included", `Redesign after the try-in is $25 plus $${SHIPPING_FLAT_RATE} one-way shipping`, "JB Tray records"],
   },
   partial: {
     label: "Partial",

@@ -1,3 +1,4 @@
+import { requestDesignReview } from "@/lib/design-review-server";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { requireAdminServiceClient } from "@/lib/admin-api-auth";
@@ -390,5 +391,10 @@ export async function PATCH(req: NextRequest) {
     .eq("id", orderId);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ ok: true });
+
+  const review = await requestDesignReview(auth.service, orderId, { id: auth.userId, role: "admin" });
+  return NextResponse.json({
+    ok: true,
+    review: review.ok ? (review.skipped ? "skipped" : "requested") : review.error,
+  });
 }
