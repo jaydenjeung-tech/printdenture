@@ -178,7 +178,17 @@ function AuthContent() {
         router.push(getPostAuthPath(nextParam, profileRole));
       }
     } else {
-      const { data, error: signUpError } = await supabase.auth.signUp({ email, password });
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          // The Supabase project is shared with PrintCrown, whose Site URL is the default.
+          // Always send confirmation links back to this site.
+          emailRedirectTo: `${window.location.origin}/auth${
+            nextParam ? `?next=${encodeURIComponent(nextParam)}` : ""
+          }`,
+        },
+      });
       if (signUpError) {
         setError(signUpError.message);
       } else if (data.user) {
