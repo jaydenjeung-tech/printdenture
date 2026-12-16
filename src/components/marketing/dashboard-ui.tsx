@@ -191,9 +191,11 @@ export function DashboardOrderCard({
   onReorder,
   onTryIn,
   onDesignReview,
+  onDeleted,
   openReview = false,
 }: {
   order: DashboardOrder;
+  onDeleted?: (orderId: string) => void;
   onReorder: (order: DashboardOrder) => void;
   onTryIn: (orderId: string, decision: "accepted" | "change") => void;
   onDesignReview?: (orderId: string, state: DesignReviewState) => void;
@@ -215,6 +217,8 @@ export function DashboardOrderCard({
   const [sendingMsg, setSendingMsg] = useState(false);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const mailInRecords = isMailInRecordsOrder(order.notes) && !!order.paid_at && order.status === "received";
   const awaitingPayment =
     order.status === "pending_payment" && !order.paid_at && !order.is_remake && order.order_type !== "equipment";
@@ -238,6 +242,30 @@ export function DashboardOrderCard({
     } catch {
       setPayError("Could not open checkout. Check your connection and try again.");
       setPaying(false);
+    }
+  }
+
+  async function deleteUnpaidCase() {
+    setDeleting(true);
+    setPayError("");
+    try {
+      const res = await fetch("/api/orders/delete-unpaid", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId: order.id }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setPayError(result.error || "Could not delete the case. Try again.");
+        setDeleting(false);
+        setConfirmDelete(false);
+        return;
+      }
+      onDeleted?.(order.id);
+    } catch {
+      setPayError("Could not delete the case. Check your connection and try again.");
+      setDeleting(false);
+      setConfirmDelete(false);
     }
   }
 
@@ -466,6 +494,36 @@ export function DashboardOrderCard({
           <p className="text-[12px] text-[var(--pd-muted)]">
             Your files and Rx are saved. The lab starts once payment goes through.
           </p>
+          {confirmDelete ? (
+            <div className="flex items-center gap-2 sm:ml-auto">
+              <span className="text-[12px] text-[var(--pd-slate)]">Delete this unpaid case and its files?</span>
+              <button
+                type="button"
+                onClick={() => void deleteUnpaidCase()}
+                disabled={deleting}
+                className="h-8 px-3 border border-red-300 bg-white text-red-700 text-[12px] font-semibold hover:bg-red-50 disabled:opacity-50"
+              >
+                {deleting ? "Deleting…" : "Yes, delete"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                disabled={deleting}
+                className="h-8 px-3 border border-[var(--pd-border)] bg-white text-[var(--pd-slate)] text-[12px] font-medium hover:bg-[var(--pd-surface)]"
+              >
+                Keep
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              disabled={paying}
+              className="sm:ml-auto text-[12px] font-medium text-[var(--pd-muted)] hover:text-red-700 hover:underline"
+            >
+              Delete case
+            </button>
+          )}
           {payError && <p className="text-[12px] text-red-700">{payError}</p>}
         </div>
       )}
