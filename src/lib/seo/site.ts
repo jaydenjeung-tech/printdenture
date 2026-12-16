@@ -47,6 +47,7 @@ export const PRIVATE_PATH_PREFIXES = [
   "/order",
   "/partner",
   "/portal",
+  "/reset-password",
   "/shipping-label",
   "/signup",
 ];

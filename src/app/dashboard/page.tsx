@@ -296,6 +296,7 @@ function DashboardContent() {
                 onReorder={handleReorder}
                 onTryIn={handleTryIn}
                 onDesignReview={handleDesignReview}
+                onDeleted={(id) => setOrders((prev) => prev.filter((o) => o.id !== id))}
                 openReview={order.id === reviewOrderId}
               />
             ))}

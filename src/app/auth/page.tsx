@@ -55,10 +55,12 @@ function AuthContent() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [checkingSession, setCheckingSession] = useState(true);
+  const [forgot, setForgot] = useState(false);
   const configured = isSupabaseConfigured();
 
   const switchMode = (next: Mode) => {
     setMode(next);
+    setForgot(false);
     setError("");
     setSuccess("");
   };
@@ -103,6 +105,32 @@ function AuthContent() {
       setCheckingSession(false);
     })();
   }, [configured, nextParam, router, searchParams]);
+
+  async function handleForgotPassword() {
+    if (!configured) {
+      setError(SUPABASE_SETUP_MESSAGE);
+      return;
+    }
+    const supabase = createClient();
+    if (!supabase) {
+      setError(SUPABASE_SETUP_MESSAGE);
+      return;
+    }
+    setError("");
+    setSuccess("");
+    setLoading(true);
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setLoading(false);
+    if (resetError) {
+      setError(resetError.message);
+      return;
+    }
+    setSuccess(
+      "If an account uses this email, a reset link is on its way. Open it on this device to choose a new password."
+    );
+  }
 
   async function handleSubmit() {
     if (!configured) {
@@ -220,7 +248,7 @@ function AuthContent() {
                 Provider portal
               </p>
               <h1 className="text-[1.5rem] font-semibold text-[var(--pd-navy)] tracking-[-0.02em]">
-                {mode === "login" ? "Provider login" : "Register your practice"}
+                {forgot ? "Reset your password" : mode === "login" ? "Provider login" : "Register your practice"}
               </h1>
             </div>
 
@@ -232,14 +260,30 @@ function AuthContent() {
 
             <div className="hidden lg:block mb-6">
               <h2 className="text-[1.5rem] font-semibold text-[var(--pd-navy)] tracking-[-0.02em] mb-2">
-                {mode === "login" ? "Sign in to your account" : "Register your practice"}
+                {forgot
+                  ? "Reset your password"
+                  : mode === "login"
+                    ? "Sign in to your account"
+                    : "Register your practice"}
               </h2>
               <p className="text-[14px] text-[var(--pd-slate)] leading-relaxed">
-                {mode === "login"
-                  ? "Access your dashboard to manage cases and track workflow status."
-                  : "Create your practice account to submit cases and track orders."}
+                {forgot
+                  ? "Enter the email you registered with. We email you a link to choose a new password."
+                  : mode === "login"
+                    ? "Access your dashboard to manage cases and track workflow status."
+                    : "Create your practice account to submit cases and track orders."}
               </p>
             </div>
+
+            {mode === "signup" && (
+              <div className="mb-6 border border-[#9FE1CB] bg-[#E1F5EE]/50 px-4 py-3 text-[13px] leading-relaxed text-[var(--pd-teal-dark)]">
+                <p className="font-semibold">First full denture 50% off, JB Tray and POP Bow included</p>
+                <p className="mt-1">
+                  After you register, open New case and choose Full denture to request the free kit. The discount
+                  applies at checkout automatically.
+                </p>
+              </div>
+            )}
 
             {!configured && (
               <div className="mb-6">
@@ -250,19 +294,51 @@ function AuthContent() {
               </div>
             )}
 
+            {forgot ? (
+              <div className="space-y-4">
+                <AuthField
+                  label="Email"
+                  id="resetEmail"
+                  type="email"
+                  value={email}
+                  onChange={setEmail}
+                  placeholder="doctor@practice.com"
+                  onKeyDown={(e) => e.key === "Enter" && email.trim() && !loading && handleForgotPassword()}
+                />
+                {error && <AuthAlert variant="error">{error}</AuthAlert>}
+                {success && <AuthAlert variant="success">{success}</AuthAlert>}
+                <AuthSubmitButton
+                  loading={loading}
+                  disabled={!email.trim() || !configured}
+                  onClick={handleForgotPassword}
+                >
+                  Email me a reset link
+                </AuthSubmitButton>
+                <p className="text-center text-[14px] text-[var(--pd-muted)] pt-2">
+                  <button
+                    type="button"
+                    onClick={() => switchMode("login")}
+                    className="text-[var(--pd-teal-dark)] hover:underline font-medium"
+                  >
+                    Back to sign in
+                  </button>
+                </p>
+              </div>
+            ) : (
+            <>
             <div className="space-y-4">
               {mode === "signup" && (
                 <>
                   <div className="grid grid-cols-2 gap-4">
                     <AuthField
-                      label="First name"
+                      label="First name *"
                       id="firstName"
                       value={firstName}
                       onChange={setFirstName}
                       placeholder="John"
                     />
                     <AuthField
-                      label="Last name"
+                      label="Last name *"
                       id="lastName"
                       value={lastName}
                       onChange={setLastName}
@@ -342,6 +418,21 @@ function AuthContent() {
               <AuthSubmitButton loading={loading} disabled={!!submitDisabled} onClick={handleSubmit}>
                 {mode === "login" ? "Sign in" : "Submit registration"}
               </AuthSubmitButton>
+              {mode === "login" && (
+                <p className="text-right text-[13px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgot(true);
+                      setError("");
+                      setSuccess("");
+                    }}
+                    className="text-[var(--pd-teal-dark)] hover:underline font-medium"
+                  >
+                    Forgot password?
+                  </button>
+                </p>
+              )}
             </div>
 
             {mode === "login" && (
@@ -369,7 +460,8 @@ function AuthContent() {
                 </button>
               </p>
             )}
-
+            </>
+            )}
           </div>
         )}
       </div>

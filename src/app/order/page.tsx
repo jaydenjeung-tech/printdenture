@@ -1595,8 +1595,9 @@ function Field({ label, placeholder, half, value, onChange }: {
 }
 
 // ── Step 4 ─────────────────────────────────────────────────────────────────
-function Step4({ data, onBack, onChange, onSkipDesignReviewChange, onSubmit, submitting, equipmentBlock, firstCaseEligible }: {
+function Step4({ data, onBack, onChange, onSkipDesignReviewChange, onSubmit, submitting, submitStatus, equipmentBlock, firstCaseEligible }: {
   data: OrderData;
+  submitStatus?: string;
   firstCaseEligible: boolean;
   onSkipDesignReviewChange: (value: boolean) => void;
   onBack: () => void;
@@ -1609,6 +1610,16 @@ function Step4({ data, onBack, onChange, onSkipDesignReviewChange, onSubmit, sub
   const { listSubtotal, discount, shipping, designFee, quantity, taxCents, taxLabel, amountDue } = getOrderPricing(data, firstCaseEligible);
   const canSubmit = data.firstName && data.lastName && data.practiceName &&
     data.address && data.city && data.state && data.zip && data.phone && !equipmentBlock;
+  const missingFields = [
+    !data.firstName.trim() && "first name",
+    !data.lastName.trim() && "last name",
+    !data.practiceName.trim() && "practice name",
+    !data.address.trim() && "street address",
+    !data.city.trim() && "city",
+    !data.state && "state",
+    !data.zip.trim() && "ZIP",
+    !data.phone.trim() && "phone",
+  ].filter(Boolean) as string[];
 
   return (
     <div>
@@ -1779,13 +1790,22 @@ function Step4({ data, onBack, onChange, onSkipDesignReviewChange, onSubmit, sub
         <button type="button" className={`${ORDER_BTN_BACK} h-12 px-6`} onClick={onBack}>Back</button>
         <button
           type="button"
-          className={`${ORDER_BTN_PRIMARY} flex-1 h-12 text-base font-semibold`}
+          className={`${ORDER_BTN_PRIMARY} flex-1 min-w-0 h-12 px-3 text-base font-semibold truncate`}
           disabled={!canSubmit || submitting}
           onClick={onSubmit}
         >
-          {submitting ? "Placing order..." : `Place order · ${formatMoney(amountDue)}`}
+          {submitting ? submitStatus || "Placing order…" : `Place order · ${formatMoney(amountDue)}`}
         </button>
       </div>
+      {submitting ? (
+        <p className="text-[13px] text-[var(--pd-slate)] mt-3">
+          Keep this page open. Large scans can take a minute to upload before checkout opens.
+        </p>
+      ) : !canSubmit && missingFields.length > 0 ? (
+        <p className="text-[13px] text-[var(--pd-navy)] mt-3">
+          Still needed: {missingFields.join(", ")}.
+        </p>
+      ) : null}
       <p className="text-xs text-center text-[var(--pd-muted)] mt-4">
         Secure checkout · HIPAA compliant · Cases fulfilled by{" "}
         <LabPartnerLink className="text-[var(--pd-muted)] hover:text-[var(--pd-teal-dark)]">
@@ -1802,6 +1822,11 @@ function OrderContent() {
   const searchParams = useSearchParams();
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState("");
+  /** Set once the case row exists, so a retry after a failed upload or checkout never creates a second case. */
+  const placedOrderIdRef = useRef<string | null>(null);
+  const rxSavedRef = useRef(false);
+  const uploadedFilesRef = useRef<Map<string, StoredCaseFile>>(new Map());
   const [confirmingKit, setConfirmingKit] = useState(false);
   const [firstCaseEligible, setFirstCaseEligible] = useState(false);
   const [requestingKit, setRequestingKit] = useState(false);
@@ -2318,76 +2343,107 @@ function OrderContent() {
       shade_note: data.shadeNote.trim() || null,
       base_shade: data.baseShade || null,
     };
-    let { data: order, error: orderError } = await insertWithOptionalSite(supabase, "orders", orderRow);
-    if (orderError && isMissingClinicalColumn(orderError)) {
-      const { patient_name, patient_chart, requested_delivery, shade_note, base_shade, ...withoutClinical } = orderRow;
-      void patient_name;
-      void patient_chart;
-      void requested_delivery;
-      void shade_note;
-      void base_shade;
-      ({ data: order, error: orderError } = await insertWithOptionalSite(supabase, "orders", withoutClinical));
-    }
-
-    if (orderError || !order) {
-      alert("Failed to place order. Please try again.");
-      setSubmitting(false);
-      return;
+    let order: { id: string } | null = null;
+    setSubmitStatus("Saving the case…");
+    if (placedOrderIdRef.current) {
+      // Retry after a failed upload or checkout: refresh the same case instead of creating another.
+      const { user_id: _uid, status: _status, ...editable } = orderRow;
+      void _uid;
+      void _status;
+      await supabase
+        .from("orders")
+        .update(editable)
+        .eq("id", placedOrderIdRef.current)
+        .eq("status", "pending_payment");
+      order = { id: placedOrderIdRef.current };
+    } else {
+      let { data: inserted, error: orderError } = await insertWithOptionalSite(supabase, "orders", orderRow);
+      if (orderError && isMissingClinicalColumn(orderError)) {
+        const { patient_name, patient_chart, requested_delivery, shade_note, base_shade, ...withoutClinical } = orderRow;
+        void patient_name;
+        void patient_chart;
+        void requested_delivery;
+        void shade_note;
+        void base_shade;
+        ({ data: inserted, error: orderError } = await insertWithOptionalSite(supabase, "orders", withoutClinical));
+      }
+      if (orderError || !inserted) {
+        alert("Failed to place order. Please try again.");
+        setSubmitting(false);
+        setSubmitStatus("");
+        return;
+      }
+      order = inserted;
+      placedOrderIdRef.current = inserted.id;
     }
 
     // 2. rx 저장
-    const { data: rx, error: rxError } = await supabase
-      .from("rx")
-      .insert({
-        order_id: order.id,
-        user_id: user.id,
-        tooth_numbers: data.toothNumbers,
-        shade: data.shade || null,
-        margin_type: data.marginType || null,
-        occlusion: data.occlusion || null,
-        guard_type: data.guardType || null,
-        arch: data.arch || null,
-        color: data.color || null,
-        dentist_name: data.dentistName,
-        dentist_license_no: data.licenseNo,
-        license_state: data.licenseState,
-        authorized: data.authorized,
-        authorized_at: new Date().toISOString(),
-        notes: clinicalNotes || null,
-      })
-      .select().single();
-
-    if (!rxError && rx) {
-      await supabase.from("orders").update({ rx_id: rx.id }).eq("id", order.id);
+    const rxRow = {
+      order_id: order.id,
+      user_id: user.id,
+      tooth_numbers: data.toothNumbers,
+      shade: data.shade || null,
+      margin_type: data.marginType || null,
+      occlusion: data.occlusion || null,
+      guard_type: data.guardType || null,
+      arch: data.arch || null,
+      color: data.color || null,
+      dentist_name: data.dentistName,
+      dentist_license_no: data.licenseNo,
+      license_state: data.licenseState,
+      authorized: data.authorized,
+      authorized_at: new Date().toISOString(),
+      notes: clinicalNotes || null,
+    };
+    if (rxSavedRef.current) {
+      await supabase.from("rx").update(rxRow).eq("order_id", order.id);
+    } else {
+      const { data: rx, error: rxError } = await supabase.from("rx").insert(rxRow).select().single();
+      if (!rxError && rx) {
+        rxSavedRef.current = true;
+        await supabase.from("orders").update({ rx_id: rx.id }).eq("id", order.id);
+      }
     }
 
-    // 3. Case files 업로드
+    // 3. Case files 업로드 (files already sent on an earlier attempt are not sent again)
     const uploadedFiles: StoredCaseFile[] = [];
     let primaryScanPath: string | null = null;
-
-    for (const pending of data.caseFiles) {
-      const ext = pending.fileName.includes(".")
-        ? pending.fileName.split(".").pop()?.toLowerCase() ?? "bin"
-        : "bin";
-      const storagePath = `${user.id}/${order.id}/${pending.kind}/${pending.id}.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from("stl-files")
-        .upload(storagePath, pending.file, { upsert: true });
-
-      if (uploadError) {
-        console.error("Case file upload error:", uploadError);
-        alert(`File upload failed (${pending.fileName}): ${uploadError.message}`);
-        setSubmitting(false);
-        return;
+    const totalFiles = data.caseFiles.length;
+    for (const [index, pending] of data.caseFiles.entries()) {
+      let stored = uploadedFilesRef.current.get(pending.id);
+      if (!stored) {
+        const ext = pending.fileName.includes(".")
+          ? pending.fileName.split(".").pop()?.toLowerCase() ?? "bin"
+          : "bin";
+        const storagePath = `${user.id}/${order.id}/${pending.kind}/${pending.id}.${ext}`;
+        setSubmitStatus(
+          totalFiles > 1
+            ? `Uploading file ${index + 1} of ${totalFiles} (${pending.fileName})…`
+            : `Uploading ${pending.fileName}…`
+        );
+        let uploadError: { message: string } | null = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          ({ error: uploadError } = await supabase.storage
+            .from("stl-files")
+            .upload(storagePath, pending.file, { upsert: true }));
+          if (!uploadError) break;
+        }
+        if (uploadError) {
+          console.error("Case file upload error:", uploadError);
+          alert(
+            `File upload failed (${pending.fileName}): ${uploadError.message}\n\n` +
+              "Your case is saved. Check your connection and press Place order again. Files that already uploaded are not sent twice."
+          );
+          setSubmitting(false);
+          setSubmitStatus("");
+          return;
+        }
+        stored = { kind: pending.kind, path: storagePath, fileName: pending.fileName };
+        uploadedFilesRef.current.set(pending.id, stored);
       }
-
-      uploadedFiles.push({
-        kind: pending.kind,
-        path: storagePath,
-        fileName: pending.fileName,
-      });
+      uploadedFiles.push(stored);
       if (pending.kind === "scan" && !primaryScanPath) {
-        primaryScanPath = storagePath;
+        primaryScanPath = stored.path;
       }
     }
 
@@ -2417,6 +2473,7 @@ function OrderContent() {
     }).eq("id", user.id);
 
     // 5. Stripe checkout
+    setSubmitStatus("Opening secure checkout…");
     const res = await fetch("/api/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2432,10 +2489,14 @@ function OrderContent() {
       }),
     });
 
-    const { url, error } = await res.json();
-    if (error) {
-      alert("Payment error: " + error);
+    const { url, error } = await res.json().catch(() => ({ url: null, error: "Could not reach checkout." }));
+    if (error || !url) {
+      alert(
+        "Payment error: " + (error || "Could not open checkout.") +
+          "\n\nYour case is saved. Press Place order again, or use Complete payment on your dashboard."
+      );
       setSubmitting(false);
+      setSubmitStatus("");
       return;
     }
 
@@ -2581,13 +2642,13 @@ function OrderContent() {
                 <Step4 data={data} onChange={(k, v) => update(k, v)}
                   onSkipDesignReviewChange={(value) => setData((prev) => ({ ...prev, skipDesignReview: value }))}
                   onBack={() => goToFlowStep("rx")}
-                  onSubmit={handleSubmit} submitting={submitting} equipmentBlock={equipmentBlock} firstCaseEligible={firstCaseEligible} />
+                  onSubmit={handleSubmit} submitting={submitting} submitStatus={submitStatus} equipmentBlock={equipmentBlock} firstCaseEligible={firstCaseEligible} />
               )}
               {step === flowStepToIndex(orderFlow, "review") && showAiDesign && (
                 <Step4 data={data} onChange={(k, v) => update(k, v)}
                   onSkipDesignReviewChange={(value) => setData((prev) => ({ ...prev, skipDesignReview: value }))}
                   onBack={() => goToFlowStep("ai")}
-                  onSubmit={handleSubmit} submitting={submitting} equipmentBlock={equipmentBlock} firstCaseEligible={firstCaseEligible} />
+                  onSubmit={handleSubmit} submitting={submitting} submitStatus={submitStatus} equipmentBlock={equipmentBlock} firstCaseEligible={firstCaseEligible} />
               )}
             </div>
           </main>
